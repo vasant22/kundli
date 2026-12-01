@@ -88,8 +88,12 @@ export function specialTables(planets, cusps, mode = 'AP') {
 }
 
 /** R17 entry colour class: 'blue' | 'green' | 'orange'. */
-export function entryColour(percent, isFirst, planetKey) {
+// वक्री सदस्य (BNN पाठ 24, सूत्र 6; Vas22 2026-11-12): टीम का वक्री मंगल, बुध, गुरु या शुक्र
+// 20% से कम पर भी उप ग्रह — हरा। केवल PLANET तालिका से `seatRetro` आता है (कुर्सी की चाल: AP में परिवर्तन के बाद)।
+const VAKRI_HARA = new Set(['mars', 'mercury', 'jupiter', 'venus'])
+export function entryColour(percent, isFirst, planetKey, seatRetro = false) {
   if (isFirst) return 'blue'
   if (planetKey === 'saturn') return 'green' // guru's rule — SAT always acts
+  if (seatRetro && VAKRI_HARA.has(planetKey)) return 'green'
   return percent >= 20 ? 'green' : 'orange'
 }

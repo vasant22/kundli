@@ -133,12 +133,14 @@ export function buildPrintSheet(values) {
   const entText = (e) => (e.type === 'planet'
     ? `${planetCode(e.key)}${HASH(e.key, e.natalRetro)}-${Math.round(e.percent)}`
     : `${e.label}-${Math.round(e.percent)}`)
-  const colourOf = (e, i) => {
+  const colourOf = (e, i, planetTable = false) => {
     if (i === 0) return 'ent-blue'
     if (e.type === 'planet' && e.key === 'saturn') return 'ent-green'
+    // केवल PLANET तालिका: वक्री (कुर्सी की चाल) मंगल/बुध/गुरु/शुक्र सदा हरा (BNN पाठ 24, सूत्र 6)
+    if (planetTable && e.type === 'planet' && ['mars', 'mercury', 'jupiter', 'venus'].includes(e.key) && seats[e.key] && seats[e.key].retro) return 'ent-green'
     return Math.round(e.percent) >= 20 ? 'ent-green' : 'ent-orange'
   }
-  const entCell = (e, i) => el('td', colourOf(e, i), entText(e))
+  const entCell = (e, i, planetTable = false) => el('td', colourOf(e, i, planetTable), entText(e))
 
   p2.append(heading(`BHAVA COMBINATION (1-5-7-9) — ${mode}`))
   {
@@ -160,7 +162,7 @@ export function buildPrintSheet(values) {
     for (const pkey of order) {
       const list = pc[pkey].list1579
       const cells = [el('td', 'bp-lab', `${planetCode(pkey)}${HASH(pkey, byKey[pkey].retro)}-${labelSuffix(seats[pkey].lon, bnn.cusps).value}`)]
-      for (let i = 0; i < maxLen; i++) cells.push(list[i] ? entCell(list[i], i) : el('td', null, ''))
+      for (let i = 0; i < maxLen; i++) cells.push(list[i] ? entCell(list[i], i, true) : el('td', null, ''))
       const partner = astro[pkey]
       cells.push(el('td', 'bp-prog', partner ? `${planetCode(partner)}${HASH(partner, byKey[partner].retro)}` : ''))
       rows.push(cells)

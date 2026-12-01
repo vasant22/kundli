@@ -512,7 +512,7 @@ const entText = (e) =>
   e.type === 'planet'
     ? `${CODE[e.key]}${hashOf(e.key, e.natalRetro)}-${Math.round(e.percent)}`
     : `${e.label}-${Math.round(e.percent)}`
-const entClass = (e, i) => ENT_CLASS[entryColour(e.percent, i === 0, e.type === 'planet' ? e.key : null)]
+const entClass = (e, i, seats) => ENT_CLASS[entryColour(e.percent, i === 0, e.type === 'planet' ? e.key : null, !!(seats && e.type === 'planet' && seats[e.key] && seats[e.key].retro))]
 
 function el2(tag, cls, text) {
   const node = document.createElement(tag)
@@ -521,10 +521,10 @@ function el2(tag, cls, text) {
   return node
 }
 
-function entCell(e, i) {
+function entCell(e, i, seats) {
   const td = el2('td')
   if (e) {
-    td.className = entClass(e, i)
+    td.className = entClass(e, i, seats)
     if (e.type === 'planet') td.dataset.pl = e.key
     const text = entText(e)
     // विशेष दृष्टि वाले अंक (4 · 8 · 3 · 10) को अलग span में रखते हैं ताकि
@@ -721,7 +721,7 @@ export function buildPlanetTables(bnn, mode, opts = {}) {
       plab.dataset.pl = pkey
       row.append(plab)
       const list = pc[pkey][key]
-      for (let i = 0; i < cols; i++) row.append(entCell(list[i], i))
+      for (let i = 0; i < cols; i++) row.append(entCell(list[i], i, seats)) // केवल PLANET: वक्री सदस्य हरा
       const partner = astro[pkey] ? byKey[astro[pkey]] : null
       row.append(partner ? el2('td', 'ent-pink', `${CODE[partner.key]}${hashOf(partner.key, partner.retro)}`) : el2('td', null, '—'))
       tbl.append(row)
