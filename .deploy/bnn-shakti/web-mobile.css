@@ -58,7 +58,7 @@
   .foot .btn, .foot .btn.big { flex: 1 1 100%; height: 48px; font-size: 16px; }
 
   /* ---- नतीजा: क्रम = चार्ट → BP/AP/गोचर (चिपके) → तालिकाएँ → स्पेशल ट्रांज़िट ---- */
-  .rgrid { display: flex; flex-direction: column; gap: 10px; }
+  .rgrid { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
   .rcolL, .rcolR { display: contents; }        /* बच्चे सीधे ऊपर वाले flex के हो जाते हैं */
   /* flex की पंक्तियाँ अपने बच्चे की कम-से-कम चौड़ाई से फैल जाती हैं — रोकें */
   .rcolL > *, .rcolR > * { min-width: 0; max-width: 100%; }
@@ -150,3 +150,151 @@
   .petiN { font-size: 9px; }
   #rBoxes { gap: 6px; }
 }
+
+/* =====================================================================
+   राउंड kl / टास्क 01 (3-12-2026) — फ़ोन पर पहले से चल रहे रूप में सुधार
+   (सब @media के अंदर — बड़ी स्क्रीन/desktop app पर असर शून्य)
+   ===================================================================== */
+@media (max-width: 820px) {
+  /* ---- 1. उँगली लायक थप्पे: हर जगह कम से कम 44×44 ---- */
+  .btn { height: 44px; font-size: 14px; }
+  .btn.small { height: 44px; font-size: 13px; padding: 0 11px; }
+  .topbar .btn { height: 44px; padding: 0 10px; }
+  .side .btn { height: 44px; }
+  .chip { min-height: 44px; display: inline-flex; align-items: center; padding: 8px 13px; font-size: 13px; }
+  .tab { min-height: 44px; display: inline-flex; align-items: center; padding: 8px 12px; font-size: 13px; }
+  .inpDark { height: 44px; }
+  .radios input { width: 22px; height: 22px; }
+  .foot .btn, .foot .btn.big { height: 50px; }
+  .stDate { height: 44px; }
+  .stDate.stBig { height: 44px; }
+  .stcard .stDate { height: 44px; }
+  .dtwrap .btn.small.dtcal { flex: 0 0 44px; width: 44px; padding: 0; }
+  .trow .btn, .strow .btn { height: 44px; }
+  .miniBtn { min-height: 40px; }
+
+  /* ---- 2. नतीजे की पट्टी: 2×2, बराबर चौड़ाई (PNG अकेला नीचे न लटके) ---- */
+  .rbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rbar .btn { width: 100%; height: 46px; }
+  .rbar .sp { display: none; }
+
+  /* ---- 3. BP | AP | गोचर — एक ही पंक्ति, आड़ी scroll (चिपकी पट्टी छोटी रहे) ---- */
+  .chartctrl { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+  .chartctrl .tab { flex: 0 0 auto; white-space: nowrap; }
+  .chartctrl::-webkit-scrollbar { display: none; }
+
+  /* ---- 4. तालिकाएँ: पहला कॉलम चिपका रहे (आड़ा खिसकने पर पंक्ति की पहचान न खोए) ---- */
+  .tbl table td:first-child, .tbl table th:first-child {
+    position: sticky; left: 0; z-index: 2; background: #fff;
+    box-shadow: 6px 0 6px -6px rgba(90, 60, 20, .35), 1px 0 0 #f0e6d6;
+  }
+  .tbl table th:first-child { background: #f7f1e5; }
+  .tbl tr.cur td:first-child { background: #fdf3cd; }
+  .tbl tr.sel td:first-child { background: #fbecd7; }
+  .tbl table td:first-child { white-space: nowrap; }
+
+  /* किनारे पर हल्की परछाई — दिखे कि आगे और कॉलम हैं (केवल तभी, जब सचमुच scroll हो) */
+  .tbl {
+    background:
+      linear-gradient(to right, #fffdf8 18%, rgba(255, 253, 248, 0)) left center,
+      linear-gradient(to left, #fffdf8 18%, rgba(255, 253, 248, 0)) right center,
+      linear-gradient(to right, rgba(120, 90, 30, .22), rgba(120, 90, 30, 0)) left center,
+      linear-gradient(to left, rgba(120, 90, 30, .22), rgba(120, 90, 30, 0)) right center;
+    background-repeat: no-repeat;
+    background-size: 26px 100%, 26px 100%, 12px 100%, 12px 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
+  .card .ct .xHint {
+    margin-left: auto; font-size: 11.5px; font-weight: 700; color: #8a5a12;
+    background: #fdf3cd; border: 1px solid #e8cfa6; border-radius: 999px; padding: 3px 9px;
+    white-space: nowrap;
+  }
+
+  /* दशा की पंक्तियाँ उँगली से दबाने लायक (क्लिक पर भुक्ति/अंतर खुलता है) */
+  .tbl tr.drow td { padding-top: 10px; padding-bottom: 10px; }
+
+  /* ---- 4ख. “कुंडली खोलें” की सूची भी वही इलाज: पहला कॉलम चिपका, छोटा फ़ॉन्ट, संकेत ---- */
+  #openList table { font-size: 13px; }
+  #openList table th, #openList table td { padding: 6px 8px; white-space: nowrap; }
+  #openList table td:first-child, #openList table th:first-child {
+    position: sticky; left: 0; z-index: 2; background: #fff;
+    box-shadow: 6px 0 6px -6px rgba(90, 60, 20, .35), 1px 0 0 #f0e6d6;
+  }
+  #openList table th:first-child { background: #f7f1e5; }
+  #openList { background:
+      linear-gradient(to right, #fffdf8 18%, rgba(255, 253, 248, 0)) left center,
+      linear-gradient(to left, #fffdf8 18%, rgba(255, 253, 248, 0)) right center,
+      linear-gradient(to right, rgba(120, 90, 30, .22), rgba(120, 90, 30, 0)) left center,
+      linear-gradient(to left, rgba(120, 90, 30, .22), rgba(120, 90, 30, 0)) right center;
+    background-repeat: no-repeat;
+    background-size: 26px 100%, 26px 100%, 12px 100%, 12px 100%;
+    background-attachment: local, local, scroll, scroll; }
+  #openList .xHint { margin: 4px 0 6px; display: block; width: fit-content; max-width: 100%; align-self: flex-start; font-size: 11.5px; font-weight: 700; color: #8a5a12; background: #fdf3cd; border: 1px solid #e8cfa6; border-radius: 999px; padding: 3px 9px; }
+
+  /* ---- 5. स्पेशल ट्रांज़िट: तारीख़ कटती/चढ़ती थी (table-layout:fixed + 15px) ---- */
+  .stres table.stt { table-layout: auto; font-size: 12.5px; }
+  .stt th { width: auto !important; font-size: 11.5px; padding: 4px 6px; }
+  .stt td { padding: 4px 6px; white-space: nowrap; }
+  .stbox .stscroll { max-height: 58vh; }
+
+  /* ---- 6. खिड़कियाँ: ऊपर-नीचे के बटन चिपके रहें, बंद करना सदा हाथ में ---- */
+  .modal .mtb { position: sticky; top: 0; z-index: 6; height: 46px; font-size: 14px; padding-right: 8px; }
+  .modal .mfoot {
+    position: sticky; bottom: 0; z-index: 6; flex-wrap: wrap;
+    background: #faf6ee; border-top: 1px solid #e8dfcf;
+    padding: 8px 12px 10px; margin-top: 4px;
+  }
+  .modal .mfoot .btn { height: 46px; flex: 1 1 auto; }
+  .modal { max-height: 100dvh; }
+  .helpModal { max-height: 100dvh; height: 100dvh; }
+
+  /* app.js जो खिड़कियाँ अपने-आप बनाता है (बैकअप खोलना / मिटाना / बदलना) */
+  #impModal > div, #cnfModal > div, #owModal > div {
+    width: calc(100vw - 16px) !important; max-width: 100% !important; padding: 16px !important;
+  }
+  #impModal .btn, #cnfModal .btn, #owModal .btn { height: 46px !important; flex: 1 1 auto; min-width: 44px; margin-left: 0 !important; }
+
+  /* ---- 7. उपयोग की शर्तें: टिक और बटन बड़े ---- */
+  .tmBox { width: calc(100vw - 12px); max-height: 100dvh; }
+  .tmChk { font-size: 14px; gap: 10px; min-height: 44px; align-items: center; }
+  .tmChk input { width: 24px; height: 24px; margin-top: 0; }
+  .tmBtns .btn { height: 46px; flex: 1 1 auto; }
+  .tmHead .btn.small { height: 44px; }
+
+  /* ---- 8. सहायता: विषय 44px, बंद का ✕ 44px ---- */
+  .helpTopic { min-height: 44px; display: inline-flex; align-items: center; }
+  .helpModal .mtb .btn, .helpModal .mtb button { min-height: 44px; min-width: 44px; }
+
+  /* ---- 9. गोचर की तारीख़-पंक्ति: तारीख़ पूरी चौड़ी, फिर अभी/गोचर बराबर ---- */
+  .card > .trow .dtwrap { flex: 1 1 100%; }
+  .card > .trow .dtwrap input { flex: 1 1 auto; width: auto !important; }
+  .card > .trow #btnGocharNow, .card > .trow #btnTransitMode { flex: 1 1 0; }
+
+  /* ---- 10. ख़ाली सूची: फ़ोन पर “कुंडली खोजें” छोटा — नई कुंडली का form पहले screen पर दिखे ---- */
+  .side.side-empty { padding: 8px 10px; gap: 4px; }
+  .side.side-empty .chips,
+  .side.side-empty .sCount,
+  .side.side-empty .row:not(:last-of-type) { display: none; }
+  .side.side-empty .list { max-height: 96px; }
+  .side.side-empty .sTitle { font-size: 12px; }
+
+  /* ---- 11. चार्ट पर टैप → बड़ा (web-mobile.js से) ---- */
+  #rChart svg { cursor: zoom-in; }
+}
+
+/* चार्ट-ज़ूम की पूरी स्क्रीन (सिर्फ़ phone/tablet पर बनती है) */
+.bnnZoom { position: fixed; inset: 0; z-index: 12000; background: #fffdf8; display: flex; flex-direction: column; }
+.bnnZoom .zbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #161a22; color: #f0ead9; font-size: 14px; font-weight: 700; }
+.bnnZoom .zbar .zx { margin-left: auto; width: 44px; height: 44px; border-radius: 8px; border: 1px solid #4a5160; background: #242a36; color: #fff; font-size: 20px; line-height: 1; }
+.bnnZoom .zbody { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 6px; }
+.bnnZoom .zbody svg { display: block; width: 100% !important; height: auto !important; max-width: none !important; }
+.bnnZoom .zinner { margin: 0 auto; }
+.bnnZoom .zhint { flex: none; text-align: center; font-size: 12px; color: #6b5a3a; padding: 6px 8px 10px; }
+
+/* गणना-इंजन की प्रगति (make-web.mjs डालता है) */
+.engPill { position: fixed; left: 50%; transform: translateX(-50%); bottom: 92px; z-index: 45;
+  background: #161a22; color: #f0ead9; border: 1px solid #d97706; border-radius: 999px;
+  padding: 8px 14px; font-size: 12.5px; font-weight: 600; box-shadow: 0 10px 26px rgba(0,0,0,.28);
+  max-width: 92vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.engPill.err { background: #7f1d1d; border-color: #b91c1c; cursor: pointer; }
+.engPill.ok { background: #14532d; border-color: #16a34a; }
