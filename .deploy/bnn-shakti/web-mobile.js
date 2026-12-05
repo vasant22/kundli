@@ -74,12 +74,27 @@
     zoom = box
     try { body.scrollLeft = Math.max(0, (w - window.innerWidth) / 2) } catch (e) {}
   }
+  /* ---------- 2ख. आड़ी पट्टी में चुना हुआ बटन आप-से-आप दिखे (360px पर पहला बटन कटा था) ---------- */
+  function revealTab(tab) {
+    if (!tab || !mobile()) return
+    try { tab.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }) }
+    catch (e) { try { tab.scrollIntoView(false) } catch (e2) {} }
+  }
+  function revealActiveTabs() {
+    if (!mobile()) return
+    var list = document.querySelectorAll('.chartctrl .tab.on, #rBhavaTabs .tab.on, #rPlanetTabs .tab.on, #rDashaTabs .tab.on')
+    for (var i = 0; i < list.length; i++) {
+      var box = list[i].parentNode
+      if (!box || box.scrollWidth <= box.clientWidth + 4) continue
+      revealTab(list[i])
+    }
+  }
   document.addEventListener('click', function (e) {
     if (!mobile()) return
     var svg = e.target && e.target.closest ? e.target.closest('#rChart svg') : null
     if (svg) { e.preventDefault(); openZoom(svg); return }
     var tab = e.target && e.target.closest ? e.target.closest('.tabs .tab') : null
-    if (tab) later()
+    if (tab) { later(); revealTab(tab) }
   }, true)
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeZoom() }, true)
 
@@ -110,10 +125,10 @@
   var oq0 = document.getElementById('openQ')
   if (oq0) oq0.addEventListener('input', later)
 
-  /* नतीजा खुलते ही (कुंडली देखें) — तालिकाएँ नई बनती हैं */
+  /* नतीजा खुलते ही (कुंडली देखें) — तालिकाएँ नई बनती हैं, और चुना हुआ बटन दिख जाए */
   var v = document.getElementById('viewResult')
   if (v && window.MutationObserver) {
-    new MutationObserver(later).observe(v, { attributes: true, attributeFilter: ['hidden'] })
+    new MutationObserver(function () { later(); setTimeout(revealActiveTabs, 80) }).observe(v, { attributes: true, attributeFilter: ['hidden'] })
     var rr = document.getElementById('rBhava'), rp = document.getElementById('rPlanet')
     if (rr) new MutationObserver(later).observe(rr, { childList: true })
     if (rp) new MutationObserver(later).observe(rp, { childList: true })

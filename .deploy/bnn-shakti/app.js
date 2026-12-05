@@ -664,6 +664,8 @@
     for (var j = 0; j < gs.length; j++) gs[j].checked = (gs[j].value === (r.gender || 'पुरुष'));
     $('fMobile').value = r.mobile || '';
     $('fDate').value = r.date || ''; $('fTime').value = r.time || '';
+    if ($('fDate').__dtRefresh) $('fDate').__dtRefresh();
+    if ($('fTime').__dtRefresh) $('fTime').__dtRefresh();   // kl-02: ढाँचा भरे अंकों पर न चढ़े (1.0.6 bug)
     var ctryEN = r.countryEN || enOfHiP(COUNTRIES, r.country) || 'India';
     var csel = $('fCountry'), cok = false;
     for (var ci = 0; ci < csel.options.length; ci++) if (csel.options[ci].value === ctryEN) cok = true;
@@ -1027,6 +1029,8 @@
     currentId = null;
     $('fName').value = ''; $('fMobile').value = '';
     $('fDate').value = ''; $('fTime').value = '';
+    if ($('fDate').__dtRefresh) $('fDate').__dtRefresh();
+    if ($('fTime').__dtRefresh) $('fTime').__dtRefresh();   // kl-02: खाली खाने पर ढाँचा फिर दिखे
     $('fCountry').value = 'India'; rebuildStates('Maharashtra'); $('fPlace').value = ''; hideSugg();
     $('fLat').value = ''; $('fLon').value = ''; $('fGmt').value = 5.5; GMT_AUTO_TEXT = '5.5';
     setTz(defaultTzOfCountry(), true); OFF_NOW = null; TZ_ERR = ''; DST_PICK = 'first';
@@ -1993,18 +1997,23 @@
     $('rTransitPlace').textContent = recPlace(RESULT_REC) + (recState(RESULT_REC) ? ', ' + recState(RESULT_REC) : '');
   }
   // web पर engine पीछे-पीछे (async) आता है — ज़रूरत पड़े तो उसका इंतज़ार करो
-  async function ensureEngine(maxMs) {
+  // kl-02: patient = true → कोई समय-सीमा नहीं (link वाली कुंडली धीमे mobile data पर भी खुले)
+  async function ensureEngine(maxMs, patient) {
     if (window.BNNEngine) return true;
-    if (window.__bnnEngineReady && window.__bnnEngineReady.then) {
-      try { await Promise.race([window.__bnnEngineReady, new Promise(function (r) { setTimeout(r, maxMs || 20000) })]); } catch (e) {}
+    var p = window.__bnnEngineReady;
+    if (p && p.then) {
+      if (patient) { try { await p; } catch (e) {} }
+      else { try { await Promise.race([p, new Promise(function (r) { setTimeout(r, maxMs || 20000) })]); } catch (e) {} }
     }
     return !!window.BNNEngine;
   }
-  async function openResult(rec) {
+  async function openResult(rec, opts) {
+    opts = opts || {};
+    if (!opts.fromLink) clearLinkBar();          // सामान्य कुंडली खुली — link की पट्टी हटा दो
     if (!window.BNNEngine) {
       toast(L('गणना इंजन तैयार हो रहा है…', 'Preparing the calculation engine…'));
-      var okE = await ensureEngine(25000);
-      if (!okE) { toast(L('गणना इंजन लोड नहीं हुआ', 'Calculation engine not loaded')); return; }
+      var okE = await ensureEngine(opts.patient ? 0 : 25000, !!opts.patient);
+      if (!okE) { toast(L('गणना इंजन लोड नहीं हुआ', 'Calculation engine not loaded')); return false; }
     }
     try {
       toast(L('⏳ गणना हो रही है…', '⏳ Calculating…'));
@@ -2020,15 +2029,300 @@
       syncStModeRow();
       var rng = stDateRange();
       $('stStart').value = isoToDMY(rng.s); $('stEnd').value = isoToDMY(rng.e);
-      try { $('stStart').dispatchEvent(new Event('dtsetgood')); $('stEnd').dispatchEvent(new Event('dtsetgood')); document.dispatchEvent(new Event('bnn:skel')); } catch (e) {}   // ढाँचा + आख़िरी सही मान (राउंड 65 / 09-ग, 09-घ)
+      try { if ($('stStart').__dtRefresh) $('stStart').__dtRefresh(); if ($('stEnd').__dtRefresh) $('stEnd').__dtRefresh(); document.dispatchEvent(new Event('bnn:skel')); } catch (e) {}   // ढाँचा + आख़िरी सही मान (राउंड 65 / 09-ग, 09-घ · kl-02: __dtRefresh)
       computeTransitAt(null);
       runSpecial();
       toast(L('✅ कुंडली तैयार — ', '✅ Kundli ready — ') + (rec.name || (L('संदर्भ ', 'Ref ') + rec.ref)));
+      return true;
     } catch (e) {
       console.error(e);
       toast(L('गणना नहीं हो सकी — ', 'Calculation failed — ') + e.message);
+      return false;
     }
   }
+
+  // ---------- kl-02: विशेष link (#k=1&…) से कुंडली ----------
+  // ढाँचा: #k=1&n=नाम&g=M|F&d=YYYY-MM-DD&t=HH:MM[:SS]&lat=..&lon=..&tz=..&dst=..&pl=..&gd=..&gt=..
+  // • यह साझा function है — desktop (kl-03 “link से खोलें”) भी इसी से पढ़ेगा।
+  // • tz = जन्म के समय का **मानक offset** (जैसे भारत 5.5), dst = उसके ऊपर DST (जैसे न्यूयॉर्क गर्मी 1) —
+  //   app के gmt/dst वाला ही हिसाब, ताकि link और हाथ से भरी कुंडली हूबहू एक हों।
+  // • अपने-आप कुछ नहीं खुलता; खोलना init में, सिर्फ़ browser में।
+  var KLINK_VER = '1';
+  function klinkFail(code, field) { return { ok: false, err: { code: code, field: field || '' } }; }
+  function klinkErrText(e) {
+    var c = e && e.code;
+    var miss = 'यह link अधूरा है — ', missE = 'This link is incomplete — ';
+    if (c === 'no-k') return L(miss + 'इसमें #k=1 नहीं मिला (पूरा link copy करें)', missE + 'no #k=1 found (copy the full link)');
+    if (c === 'ver') return L('यह link किसी दूसरे संस्करण का है — यह संस्करण उसे नहीं पढ़ सकता', 'This link is from another version — this version cannot read it');
+    if (c === 'g') return L(miss + 'लिंग (g) नहीं मिला — M या F लिखा होना चाहिए', missE + 'gender (g) missing — it must say M or F');
+    if (c === 'd') return L(miss + 'जन्म-तारीख़ (d) नहीं मिली', missE + 'birth date (d) missing');
+    if (c === 't') return L(miss + 'जन्म-समय (t) नहीं मिला', missE + 'birth time (t) missing');
+    if (c === 'lat') return L(miss + 'अक्षांश (lat) नहीं मिला', missE + 'latitude (lat) missing');
+    if (c === 'lon') return L(miss + 'देशांतर (lon) नहीं मिला', missE + 'longitude (lon) missing');
+    if (c === 'tz') return L(miss + 'टाइम-ज़ोन (tz) नहीं मिला', missE + 'time zone (tz) missing');
+    var bad = 'यह link ग़लत है — ', badE = 'This link is wrong — ';
+    if (c === 'd-bad') return L(bad + 'तारीख़ सही YYYY-MM-DD में होनी चाहिए (जैसे 1980-01-22)', badE + 'the date must be a real YYYY-MM-DD date (e.g. 1980-01-22)');
+    if (c === 't-bad') return L(bad + 'समय HH:MM या HH:MM:SS में होना चाहिए (जैसे 20:30)', badE + 'the time must be HH:MM or HH:MM:SS (e.g. 20:30)');
+    if (c === 'lat-bad') return L(bad + 'अक्षांश −90 से +90 के बीच होना चाहिए', badE + 'latitude must be between −90 and +90');
+    if (c === 'lon-bad') return L(bad + 'देशांतर −180 से +180 के बीच होना चाहिए', badE + 'longitude must be between −180 and +180');
+    if (c === 'tz-bad') return L(bad + 'टाइम-ज़ोन −12 से +14 घंटे के बीच होना चाहिए', badE + 'the time zone must be between −12 and +14 hours');
+    if (c === 'dst-bad') return L(bad + 'DST −3 से +3 घंटे के बीच होना चाहिए', badE + 'DST must be between −3 and +3 hours');
+    if (c === 'gd-bad') return L(bad + 'गोचर तारीख़ (gd) YYYY-MM-DD में नहीं है', badE + 'the transit date (gd) is not YYYY-MM-DD');
+    if (c === 'gt-bad') return L(bad + 'गोचर समय (gt) HH:MM में नहीं है', badE + 'the transit time (gt) is not HH:MM');
+    return L(miss + 'इसे फिर से पूरा copy करें', missE + 'copy the full link again');
+  }
+  function klinkNum(v) {
+    var s = String(v == null ? '' : v).trim().replace(',', '.');
+    if (!s) return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  function klinkDateOK(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim()); if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    if (y < 1800 || y > 2400) return null;
+    if (mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo)) return null;
+    return { y: y, m: mo, d: d };
+  }
+  function klinkTimeOK(s) {
+    var m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(s || '').trim()); if (!m) return null;
+    var h = +m[1], mi = +m[2], se = +(m[3] || 0);
+    if (h > 23 || mi > 59 || se > 59) return null;
+    return { h: h, mi: mi, s: se };
+  }
+  function klinkGender(v) {
+    var s = String(v || '').trim().toLowerCase();
+    if (s === 'm' || s === 'male' || s === 'पुरुष' || s === 'purush') return 'पुरुष';
+    if (s === 'f' || s === 'female' || s === 'स्त्री' || s === 'stri') return 'स्त्री';
+    return null;
+  }
+  function parseKundliLink(text) {
+    var s = String(text == null ? '' : text).trim();
+    if (!s) return klinkFail('no-k', 'k');
+    var frag = '';
+    var i = s.indexOf('#');
+    if (i >= 0) frag = s.slice(i + 1);
+    else if (/^(\?)?k=/.test(s)) frag = s.replace(/^\?/, '');         // सिर्फ़ “k=1&…” भी चले (desktop में चिपकाने के लिए)
+    if (!frag) return klinkFail('no-k', 'k');
+    var q; try { q = new URLSearchParams(frag); } catch (e) { return klinkFail('no-k', 'k'); }
+    var k = q.get('k');
+    if (k == null || String(k).trim() === '') return klinkFail('no-k', 'k');
+    if (String(k).trim() !== KLINK_VER) return klinkFail('ver', 'k');
+    var g = klinkGender(q.get('g'));
+    if (!g) return klinkFail('g', 'g');
+    var dRaw = String(q.get('d') || '').trim();
+    if (!dRaw) return klinkFail('d', 'd');
+    if (!klinkDateOK(dRaw)) return klinkFail('d-bad', 'd');
+    var tRaw = String(q.get('t') || '').trim();
+    if (!tRaw) return klinkFail('t', 't');
+    var t = klinkTimeOK(tRaw);
+    if (!t) return klinkFail('t-bad', 't');
+    var latRaw = q.get('lat'), lonRaw = q.get('lon'), tzRaw = q.get('tz');
+    if (latRaw == null || String(latRaw).trim() === '') return klinkFail('lat', 'lat');
+    if (lonRaw == null || String(lonRaw).trim() === '') return klinkFail('lon', 'lon');
+    if (tzRaw == null || String(tzRaw).trim() === '') return klinkFail('tz', 'tz');
+    var lat = klinkNum(latRaw), lon = klinkNum(lonRaw), tzv = klinkNum(tzRaw);
+    if (lat === null || lat < -90 || lat > 90) return klinkFail('lat-bad', 'lat');
+    if (lon === null || lon < -180 || lon > 180) return klinkFail('lon-bad', 'lon');
+    if (tzv === null || tzv < -12 || tzv > 14) return klinkFail('tz-bad', 'tz');
+    var dst = 0;
+    if (q.get('dst') != null && String(q.get('dst')).trim() !== '') {
+      dst = klinkNum(q.get('dst'));
+      if (dst === null || dst < -3 || dst > 3) return klinkFail('dst-bad', 'dst');
+    }
+    var gd = '';
+    var gdRaw = String(q.get('gd') || '').trim();
+    if (gdRaw) { if (!klinkDateOK(gdRaw)) return klinkFail('gd-bad', 'gd'); gd = gdRaw; }
+    var gt = '';
+    var gtRaw = String(q.get('gt') || '').trim();
+    if (gtRaw) {
+      var gtq = klinkTimeOK(gtRaw);
+      if (!gtq) return klinkFail('gt-bad', 'gt');
+      gt = pad2(gtq.h) + ':' + pad2(gtq.mi) + (gtq.s ? ':' + pad2(gtq.s) : '');
+    }
+    return {
+      ok: true,
+      link: {
+        ver: KLINK_VER,
+        name: String(q.get('n') || '').trim().slice(0, 80),
+        gender: g,
+        date: dRaw,
+        time: pad2(t.h) + ':' + pad2(t.mi) + ':' + pad2(t.s),
+        lat: lat, lon: lon, tz: tzv, dst: Math.round(dst * 3600) / 3600,
+        place: String(q.get('pl') || '').trim().slice(0, 80),
+        gd: gd, gt: gt
+      }
+    };
+  }
+  // link के मान → app का अपना record (वही ढाँचा जो सहेजी कुंडली का होता है)
+  function recFromLink(p) {
+    var d = p.date.split('-');
+    var gmt = Math.round(p.tz * 3600) / 3600;
+    return {
+      ref: '—', name: p.name || L('उदाहरण कुंडली', 'Sample Kundli'),
+      group: (state.groups && state.groups[0]) || '', gender: p.gender, mobile: '',
+      date: d[2] + '-' + d[1] + '-' + d[0], time: p.time,
+      country: '', countryEN: '', state: '', stateEN: '',
+      place: p.place || '', placeEN: p.place || '',
+      lat: p.lat, lon: p.lon, gmt: gmt, gmtText: fmtOffsetHours(gmt), dst: p.dst || 0
+    };
+  }
+
+  // ---------- link की पट्टी + खोलना/सहेजना (सिर्फ़ browser में चलता है) ----------
+  var LINK = null, LINK_PARSED = null, LINK_BUSY = false;
+  function linkBarHost() {
+    var res = $('viewResult');
+    if (res && !res.hidden) return res;
+    // form में: .shell नहीं (उसमें बाईं सूची भी है) — सीधे मुख्य खाना
+    return document.querySelector('.main') || document.querySelector('.shell');
+  }
+  // पट्टी जुड़ने/हटने से ऊपरी ढाँचा खिसकता है — तारीख़/समय के धुंधले ढाँचे फिर से जगह पर बैठें
+  function refreshMaskFields() {
+    var ids = ['fDate', 'fTime', 'gocharTime', 'stStart', 'stEnd'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = $(ids[i]);
+      if (el && el.__dtRefresh) { try { el.__dtRefresh(); } catch (e) {} }
+    }
+  }
+  function linkBarEl() {
+    var b = document.getElementById('kLinkBar');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'kLinkBar';
+      b.setAttribute('role', 'status');
+      b.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:9px 12px;' +
+        'background:#fff8e6;border:1px solid #e8cfa6;border-radius:10px;font-size:13.5px;line-height:1.35;color:#6b4a12';
+    }
+    var host = linkBarHost();
+    if (host && b.parentNode !== host) {
+      host.insertBefore(b, host.firstChild);
+      setTimeout(refreshMaskFields, 0);
+    }
+    return b;
+  }
+  function linkBtn(box, label, fn, amber) {
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'btn small' + (amber ? ' amber' : '');
+    x.textContent = label;
+    x.style.flex = '0 0 auto';
+    x.addEventListener('click', fn);
+    box.appendChild(x);
+    return x;
+  }
+  function dropLinkHash() {
+    try {
+      if (location.hash && /^#k=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+    } catch (e) { try { location.hash = ''; } catch (e2) {} }
+  }
+  function clearLinkBar() {
+    var b = document.getElementById('kLinkBar');
+    if (b && b.parentNode) b.parentNode.removeChild(b);
+    setTimeout(refreshMaskFields, 0);
+    LINK = null; LINK_PARSED = null; LINK_BUSY = false;
+    dropLinkHash();
+  }
+  function showLinkBar(mode, err) {
+    var b = linkBarEl();
+    b.innerHTML = '';
+    var msg = document.createElement('span');
+    msg.style.cssText = 'flex:1 1 220px;min-width:0';
+    if (mode === 'busy') msg.innerHTML = '🔗 ' + L('link से कुंडली तैयार हो रही है — गणना-इंजन का इंतज़ार…', 'Preparing the kundli from the link — waiting for the engine…');
+    else if (mode === 'engine-fail') msg.innerHTML = '⚠️ ' + L('गणना-इंजन नहीं आया — “फिर कोशिश” दबाएँ; link वाली कुंडली फिर खुलेगी।', 'The engine did not load — press “Try again”; the linked kundli will open again.');
+    else if (mode === 'fail') msg.innerHTML = '⚠️ ' + L('कुंडली नहीं बन सकी — “फिर कोशिश” दबाएँ। जन्म-विवरण ठीक है तो यह क्षणिक गड़बड़ी है।', 'The kundli could not be calculated — press “Try again”. If the birth details are fine, this is a passing glitch.');
+    else if (mode === 'err') msg.innerHTML = '⚠️ ' + esc(err ? klinkErrText(err) : '');
+    else msg.innerHTML = '🔗 ' + L('link से खुली कुंडली — केवल देखने/अभ्यास के लिए', 'Kundli opened from a link — for viewing/practice only');
+    b.appendChild(msg);
+    if (mode === 'busy') {
+      linkBtn(b, L('रद्द करें', 'Cancel'), function () { LINK_BUSY = false; clearLinkBar(); });
+    } else if (mode === 'engine-fail' || mode === 'fail') {
+      linkBtn(b, L('फिर कोशिश', 'Try again'), function () {
+        if (window.__bnnEngineRetry) { try { window.__bnnEngineRetry(); } catch (e) {} }
+        else if (window.__bnnEngineStart) { try { window.__bnnEngineStart(); } catch (e) {} }
+        openLinkKundli();
+      }, true);
+      linkBtn(b, '✕', clearLinkBar).setAttribute('aria-label', L('बंद करें', 'Close'));
+    } else if (mode === 'err') {
+      linkBtn(b, '✕', clearLinkBar).setAttribute('aria-label', L('बंद करें', 'Close'));
+    } else if (mode === 'form') {
+      linkBtn(b, L('फिर खोलें', 'Open again'), function () { openLinkAgain(); }, true);
+      linkBtn(b, '✕', clearLinkBar).setAttribute('aria-label', L('बंद करें', 'Close'));
+    } else {
+      if (LINK && LINK.savedRef) {
+        var done = document.createElement('span');
+        done.style.cssText = 'font-weight:700;color:#15803d';
+        done.textContent = '✅ ' + L('सहेजी — संदर्भ ', 'saved — Ref ') + LINK.savedRef;
+        b.appendChild(done);
+      } else {
+        linkBtn(b, L('💾 सहेजें', '💾 Save'), saveLinkNow, true);
+      }
+      linkBtn(b, '✕', function () { clearLinkBar(); showView('form'); }).setAttribute('aria-label', L('बंद करें', 'Close'));
+    }
+  }
+  function backFromLink() {
+    dropLinkHash();
+    showView('form');
+    if (LINK) showLinkBar('form'); else clearLinkBar();
+  }
+  function saveLinkNow() {
+    if (!LINK) return;
+    if (LINK.savedRef) { toast(L('यह कुंडली पहले ही सहेजी जा चुकी है — संदर्भ ', 'This kundli is already saved — Ref ') + LINK.savedRef); return; }
+    var rec = {}, k;
+    for (k in LINK.rec) if (Object.prototype.hasOwnProperty.call(LINK.rec, k)) rec[k] = LINK.rec[k];
+    rec.id = Date.now();
+    rec.ref = state.nextRef; state.nextRef++;
+    state.records.push(rec);
+    saveState(); renderList();
+    LINK.savedId = rec.id; LINK.savedRef = rec.ref;
+    try { $('fRef').value = state.nextRef; } catch (e) {}
+    toast(L('✅ सहेज दिया — संदर्भ क्रमांक ', '✅ Saved — Ref No. ') + rec.ref);
+    showLinkBar('result');
+  }
+  async function applyLinkTransit() {
+    if (!LINK || !LINK.gd || !RESULT) return;
+    var gd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(LINK.gd);
+    if (!gd) return;
+    var gt = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(LINK.gt || '12:00');
+    var w = { d: +gd[3], m: +gd[2], y: +gd[1], h: gt ? +gt[1] : 12, mi: gt ? +gt[2] : 0, s: gt ? +(gt[3] || 0) : 0 };
+    var el = $('gocharTime');
+    if (el) { el.value = fmtWall(w); if (el.__dtRefresh) el.__dtRefresh(); }
+    if ($('rGocharWhen')) $('rGocharWhen').textContent = fmtWall(w);
+    setTransitMode(true);
+  }
+  async function openLinkAgain() {
+    if (!LINK || LINK_BUSY) return;
+    LINK_BUSY = true;
+    showLinkBar('busy');
+    var ok = await openResult(LINK.rec, { fromLink: true, patient: true });
+    LINK_BUSY = false;
+    if (!ok) { showLinkBar(window.BNNEngine ? 'fail' : 'engine-fail'); return; }
+    if (LINK.gd) await applyLinkTransit();
+    showLinkBar('result');
+  }
+  async function openLinkKundli() {
+    if (LINK_BUSY) return;
+    var p = LINK_PARSED || parseKundliLink(location.hash);
+    if (!p.ok) { showLinkBar('err', p.err); toast(klinkErrText(p.err)); dropLinkHash(); return; }
+    LINK_PARSED = p;
+    dropLinkHash();   // पता तुरंत साफ़ — refresh पर यह link अपने-आप दोबारा नहीं खुलेगा
+    LINK_BUSY = true;
+    showLinkBar('busy');
+    var rec = recFromLink(p.link);
+    var ok = await openResult(rec, { fromLink: true, patient: true });
+    LINK_BUSY = false;
+    if (!ok) { showLinkBar(window.BNNEngine ? 'fail' : 'engine-fail'); return; }
+    LINK = { rec: rec, gd: p.link.gd, gt: p.link.gt, savedId: 0, savedRef: 0 };
+    if (LINK.gd) await applyLinkTransit();
+    showLinkBar('result');
+  }
+  // kl-03 (desktop) के लिए साझा API — कुछ भी अपने-आप नहीं खोलता
+  window.BNNKundliLink = {
+    version: KLINK_VER,
+    parse: parseKundliLink,
+    errText: klinkErrText,
+    recFromParams: recFromLink,
+    state: function () { return LINK ? { rec: LINK.rec, gd: LINK.gd, gt: LINK.gt, savedId: LINK.savedId, savedRef: LINK.savedRef } : null; }
+  };
 
   // ---------- गोचर + स्पेशल ट्रांज़िट ----------
   function setTabsAttr(id, attr, val) { var el = $(id); if (!el) return; var t = el.querySelectorAll('.tab'); for (var i = 0; i < t.length; i++) { t[i].classList.toggle('on', t[i].dataset[attr] === val); } }
@@ -3304,9 +3598,13 @@
     el.__mask = {
       commit: commit,
       settle: function () { settle(); },
+      refresh: function () { try { sync(); paintSkel(); } catch (e) {} },   // kl-02: बाहर से value भरने के बाद ढाँचा ताज़ा
       incomplete: function () { return hasPartial() && anyDigits(); },
       valid: function () { return validValue(); }
     };
+    // kl-02: code से मान भरने पर पुराना ढाँचा (DD-MM-YYYY / HH:MM) भरे अंकों पर न रह जाए
+    // (Vas22 जी का 1.0.6 bug — सूची से कुंडली खोलते ही धुंधला ढाँचा चढ़ा दिखता था)
+    el.__dtRefresh = el.__mask.refresh;
     document.addEventListener('bnn:lang', function () { arLabel(); paintSkel(); if (HELP_ID) setHint(''); else hideFloat(); });
     document.addEventListener('bnn:skel', function () { paintSkel(); placeFloat(); });
     ['input', 'focus', 'blur', 'keyup', 'click', 'dtedit', 'dtsetgood'].forEach(function (ev) { el.addEventListener(ev, paintSkel); });
@@ -3894,7 +4192,7 @@
       if (window.BNNHelp && window.BNNHelp.open) window.BNNHelp.open();
     });
 
-    $('btnBack').addEventListener('click', function () { showView('form'); });
+    $('btnBack').addEventListener('click', function () { if (LINK) { backFromLink(); return; } showView('form'); });   // kl-02: link वाली कुंडली से पीछे — hash हटे, “फिर खोलें” रहे
     $('rBhavaTabs').addEventListener('click', function (ev) { var t = ev.target.closest('.tab'); if (!t || !RESULT) return; RBHAVA_TAB = t.dataset.t; setTabs('rBhavaTabs', RBHAVA_TAB); renderBhava(); });
     $('rPlanetTabs').addEventListener('click', function (ev) { var t = ev.target.closest('.tab'); if (!t || !RESULT) return; RPLANET_TAB = t.dataset.t; setTabs('rPlanetTabs', RPLANET_TAB); renderPlanet(); });
     $('rDashaTabs').addEventListener('click', function (ev) { var t = ev.target.closest('.tab'); if (!t || !RESULT) return; RDASHA_TAB = t.dataset.t; setTabs('rDashaTabs', RDASHA_TAB); renderDasha(); });
@@ -4016,7 +4314,7 @@
     }
     applyLang();
     if (location.hash === '#settings') { openSettings(); }
-    if (location.hash === '#sugg') { $('fPlace').value = 'Bo'; renderSugg('Bo'); $('fTime').value = '20:30:00'; updateHour12(); }
+    if (location.hash === '#sugg') { $('fPlace').value = 'Bo'; renderSugg('Bo'); $('fTime').value = '20:30:00'; if ($('fTime').__dtRefresh) $('fTime').__dtRefresh(); updateHour12(); }
     if (location.hash === '#demo-png' && state.records.length) {
       openResult(state.records[0]).then(function () {
         setTimeout(function () { if (RESULT) exportAllChartPng(true); }, 1700);
@@ -4028,6 +4326,23 @@
       });
     }
     if (location.hash === '#demo' && state.records.length) { openResult(state.records[0]); }
+    // ---------- kl-02: #k=… वाला link (केवल browser; desktop में कुछ नहीं) ----------
+    if (!(window.desktop && window.desktop.isDesktop) && /^#k=/.test(location.hash || '')) {
+      LINK_PARSED = parseKundliLink(location.hash);
+      try { if (window.__bnnEngineStart) window.__bnnEngineStart(); } catch (e) {}   // इंजन तुरंत, load का इंतज़ार नहीं
+      if (LINK_PARSED.ok) {
+        if (window.BNNTerms && window.BNNTerms.isOpen && window.BNNTerms.isOpen()) {
+          showLinkBar('busy');   // शर्तें स्वीकार होते ही खुलेगी (link खोता नहीं)
+          document.addEventListener('bnn:terms-accepted', function () { setTimeout(openLinkKundli, 0); });
+        } else {
+          setTimeout(openLinkKundli, 0);
+        }
+      } else {
+        showLinkBar('err', LINK_PARSED.err);
+        toast(klinkErrText(LINK_PARSED.err));
+        dropLinkHash();   // ग़लत link बार-बार न खुले; पट्टी में संदेश रहता है
+      }
+    }
   }
 
   // ---------- 1.0.5: बटन गाइड (guide.js) के लिए छोटा API — Claude, 17-11-2026 ----------

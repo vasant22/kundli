@@ -141,6 +141,7 @@
     var chk = document.getElementById('tmChk')
     if (!chk || !chk.checked) return
     try { localStorage.setItem(KEY, JSON.stringify({ v: TERMS_VERSION, at: new Date().toISOString() })) } catch (e) {}
+    try { document.dispatchEvent(new Event('bnn:terms-accepted')); } catch (e) {}   // kl-02: link वाली कुंडली अब खुले
     if (wrap) wrap.hidden = true
     document.body.classList.remove('termsOpen')
     try { var t = document.getElementById('toast'); if (t) { t.textContent = T().done; t.hidden = false; setTimeout(function () { t.hidden = true }, 2500) } } catch (e) {}
