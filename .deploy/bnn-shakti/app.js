@@ -2274,6 +2274,7 @@
     state.records.push(rec);
     saveState(); renderList();
     LINK.savedId = rec.id; LINK.savedRef = rec.ref;
+    dropLinkHash();   // सहेजा → पता साफ़ (refresh पर दूसरी copy न बने)
     try { $('fRef').value = state.nextRef; } catch (e) {}
     toast(L('✅ सहेज दिया — संदर्भ क्रमांक ', '✅ Saved — Ref No. ') + rec.ref);
     showLinkBar('result');
@@ -2304,7 +2305,7 @@
     var p = LINK_PARSED || parseKundliLink(location.hash);
     if (!p.ok) { showLinkBar('err', p.err); toast(klinkErrText(p.err)); dropLinkHash(); return; }
     LINK_PARSED = p;
-    dropLinkHash();   // पता तुरंत साफ़ — refresh पर यह link अपने-आप दोबारा नहीं खुलेगा
+    // kl-02 का फ़ैसला (क): पता रहने दो — refresh पर वही कुंडली फिर खुले; ✕/वापस/सहेजने पर हटेगा
     LINK_BUSY = true;
     showLinkBar('busy');
     var rec = recFromLink(p.link);
@@ -2315,12 +2316,369 @@
     if (LINK.gd) await applyLinkTransit();
     showLinkBar('result');
   }
+  // ---------- kl-03: link बनाना (🔗 link) + link से खोलना ----------
+  // • link हमेशा website वाला बनता है — desktop app से बना link भी mybapuji.com पर खुलेगा।
+  // • dst सदा लिखा जाता है (0 हो तो भी) — पढ़ने वाला अनुमान नहीं लगाता (kl-02 का फ़ैसला ख)।
+  // • नाम हटाने का विकल्प; मोबाइल/ग्रुप/नोट कभी link में नहीं जाते।
+  var KLINK_BASE = 'https://mybapuji.com/bnn-shakti/';
+  function klinkTrimNum(v) {
+    var n = Math.round(Number(v) * 1e6) / 1e6;
+    if (!isFinite(n)) return '';
+    return String(n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  }
+  // record का पक्का DST — सहेजा हुआ मान पहले; न हो तो टाइम-ज़ोन + तारीख़ से; वरना 0
+  function klinkDstOfRec(r) {
+    if (typeof r.dst === 'number' && isFinite(r.dst)) return Math.round(r.dst * 3600) / 3600;
+    try {
+      var T = window.BNNTz;
+      var m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(r.date || '').trim());
+      var t = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(r.time || '').trim());
+      if (T && r.tz && T.valid(r.tz) && m && t) {
+        var std = T.stdOffsetOfYear(r.tz, +m[3]);
+        var wi = T.wallInfo(+m[3], +m[2], +m[1], +t[1], +t[2], +(t[3] || 0), r.tz);
+        if (wi && wi.off != null && std != null) {
+          var d = (wi.off - std) / 60;
+          if (d > 0 && d <= 3) return Math.round(d * 3600) / 3600;
+        }
+      }
+    } catch (e) {}
+    return 0;
+  }
+  function klinkForRec(rec, opts) {
+    opts = opts || {};
+    if (!rec) return '';
+    var m = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(String(rec.date || '').trim());
+    var t = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(rec.time || '').trim());
+    var lat = Number(rec.lat), lon = Number(rec.lon), gmt = Number(rec.gmt);
+    if (!m || !t || !isFinite(lat) || !isFinite(lon) || !isFinite(gmt)) return '';
+    if (lat < -90 || lat > 90 || lon < -180 || lon > 180 || gmt < -12 || gmt > 14) return '';
+    var p = [];
+    function add(k, v) { p.push(k + '=' + encodeURIComponent(String(v))); }
+    add('k', KLINK_VER);
+    if (!opts.dropName) add('n', rec.name || L('उदाहरण कुंडली', 'Sample Kundli'));
+    add('g', (rec.gender === 'स्त्री' || rec.gender === 'F' || rec.gender === 'female') ? 'F' : 'M');
+    add('d', m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2));
+    add('t', pad2(+t[1]) + ':' + t[2] + ':' + (t[3] || '00'));
+    add('lat', klinkTrimNum(lat));
+    add('lon', klinkTrimNum(lon));
+    add('tz', klinkTrimNum(gmt));
+    add('dst', klinkTrimNum(klinkDstOfRec(rec)));     // सदा — 0 हो तो भी
+    var pl = rec.placeEN || rec.place || '';
+    if (pl) add('pl', pl);
+    if (opts.gd) { add('gd', opts.gd); if (opts.gt) add('gt', opts.gt); }
+    return KLINK_BASE + '#' + p.join('&');
+  }
+  // गोचर "अभी" का पल → gd/gt (YYYY-MM-DD / HH:MM)
+  function klinkTransitWall() {
+    if (!RTRANSIT || !RESULT || !RESULT.transitWall) return null;
+    var w = RESULT.transitWall;
+    return { gd: w.y + '-' + ('0' + w.m).slice(-2) + '-' + ('0' + w.d).slice(-2), gt: pad2(w.h) + ':' + pad2(w.mi) };
+  }
+  function klinkIsPhone() {
+    try { return !!(window.matchMedia && window.matchMedia('(max-width: 820px)').matches); } catch (e) { return false; }
+  }
+  function currentRec() {
+    for (var i = 0; i < state.records.length; i++) if (state.records[i].id === currentId) return state.records[i];
+    return null;
+  }
+  async function copyToClipboard(text) {
+    try {
+      if (window.desktop && window.desktop.copyText) {
+        var r = await window.desktop.copyText(text);
+        if (r !== false) return true;
+      }
+    } catch (e) {}
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; }
+    } catch (e) {}
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', 'readonly');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  async function readClipboardText() {
+    try {
+      if (window.desktop && window.desktop.readClipboard) return String(await window.desktop.readClipboard() || '');
+    } catch (e) {}
+    try { if (navigator.clipboard && navigator.clipboard.readText) return String(await navigator.clipboard.readText() || ''); } catch (e) {}
+    return '';
+  }
+  // खिड़की की मददगार परतें (index.html/style.css अछूते — मौजूदा modal ढाँचा)
+  function klinkModal(id, titleHi, titleEn) {
+    var w = document.getElementById(id);
+    if (w) return w;
+    w = document.createElement('div');
+    w.id = id; w.className = 'modalWrap'; w.hidden = true;
+    w.innerHTML = '<div class="modal mini">' +
+      '<div class="mtb" data-l="' + esc(titleHi) + '||' + esc(titleEn) + '">' + esc(L(titleHi, titleEn)) + '</div>' +
+      '<div class="mbody" style="display:block"></div>' +
+      '<div class="mfoot"></div></div>';
+    document.body.appendChild(w);
+    w.addEventListener('mousedown', function (ev) { if (ev.target === w) w.hidden = true; });
+    return w;
+  }
+  function klinkEl(tag, css, txt) {
+    var e = document.createElement(tag);
+    if (css) e.style.cssText = css;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+  function klinkBtn(parent, label, fn, amber) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn' + (amber ? ' amber' : '');
+    b.textContent = label;
+    b.addEventListener('click', fn);
+    parent.appendChild(b);
+    return b;
+  }
+
+  // ---------- 🔗 link बनाएँ ----------
+  function openMakeLinkModal(rec) {
+    if (!rec) { toast(L('पहले कोई कुंडली खोलें', 'Open a kundli first')); return; }
+    var link = klinkForRec(rec);
+    if (!link) { toast(L('इस कुंडली का विवरण अधूरा है — link नहीं बन सकता', "This kundli's details are incomplete — the link cannot be made")); return; }
+    var w = klinkModal('makeLinkModal', '🔗 link बनाएँ', '🔗 Make a link');
+    var body = w.querySelector('.mbody'), foot = w.querySelector('.mfoot');
+    body.innerHTML = ''; foot.innerHTML = '';
+    var note = klinkEl('div', 'font-size:12.5px;color:#6b6152;margin:0 0 8px;line-height:1.4',
+      L('यह link किसी को भेजें — खोलते ही कुंडली तैयार मिलेगी, कुछ भरना नहीं पड़ेगा। इसमें जन्म-विवरण (नाम, तारीख़, समय, स्थान) खुला रहता है — सोच-समझकर भेजें। मोबाइल नंबर, ग्रुप और नोट इसमें कभी नहीं जाते।',
+        'Send this link to anyone — the kundli opens ready-made, with nothing to fill in. It carries the birth details (name, date, time, place) in plain form — share thoughtfully. Mobile number, group and notes are never included.'));
+    body.appendChild(note);
+    var ta = klinkEl('textarea', 'width:100%;box-sizing:border-box;height:88px;padding:8px;border:1px solid #b9b0a0;border-radius:8px;background:#fff;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#2a2620;resize:vertical;word-break:break-all', link);
+    ta.readOnly = true; ta.id = 'makeLinkText';
+    ta.addEventListener('focus', function () { try { ta.select(); } catch (e) {} });
+    body.appendChild(ta);
+    var opts = klinkEl('div', 'display:flex;flex-direction:column;gap:6px;margin:10px 0 2px;font-size:13px;color:#3b342a');
+    var lab1 = klinkEl('label', 'display:flex;align-items:center;gap:7px;cursor:pointer');
+    var cb1 = document.createElement('input'); cb1.type = 'checkbox'; cb1.id = 'mkDropName';
+    lab1.appendChild(cb1); lab1.appendChild(document.createTextNode(L('नाम हटाएँ (link में "उदाहरण कुंडली" लिखा जाएगा)', 'Remove the name (the link will say "Sample Kundli")')));
+    opts.appendChild(lab1);
+    var tw = klinkTransitWall();
+    var lab2 = klinkEl('label', 'display:flex;align-items:center;gap:7px;cursor:pointer' + (tw ? '' : ';opacity:.55'));
+    var cb2 = document.createElement('input'); cb2.type = 'checkbox'; cb2.id = 'mkGochar'; cb2.disabled = !tw;
+    lab2.appendChild(cb2); lab2.appendChild(document.createTextNode(L('अभी का गोचर साथ भेजें', 'Include the current transit') + (tw ? ' (' + tw.gd + ' ' + tw.gt + ')' : L(' — गोचर मोड खुला हो तभी', ' — only when transit mode is open'))));
+    opts.appendChild(lab2);
+    body.appendChild(opts);
+    var hint = klinkEl('div', 'font-size:12px;color:#15803d;min-height:17px;margin-top:6px;font-weight:600');
+    body.appendChild(hint);
+    function rebuild() {
+      var t2 = cb2.checked && tw ? tw : null;
+      ta.value = klinkForRec(rec, { dropName: cb1.checked, gd: t2 ? t2.gd : '', gt: t2 ? t2.gt : '' });
+      hint.textContent = '';
+    }
+    cb1.addEventListener('change', rebuild); cb2.addEventListener('change', rebuild);
+    klinkBtn(foot, L('📋 copy', '📋 Copy'), async function () {
+      var ok = await copyToClipboard(ta.value);
+      hint.style.color = ok ? '#15803d' : '#b91c1c';
+      hint.textContent = ok ? L('✓ copy हुआ', '✓ Copied') : L('copy नहीं हो सका — link चुनकर हाथ से copy करें', 'Could not copy — select the link and copy it by hand');
+      if (ok) toast(L('✓ link copy हो गया', '✓ Link copied'));
+    }, true);
+    if (navigator.share && klinkIsPhone()) {
+      klinkBtn(foot, L('📤 भेजें', '📤 Share'), async function () {
+        try { await navigator.share({ title: L('BNN Shakti — कुंडली', 'BNN Shakti — Kundli'), text: L('यह link खोलें — कुंडली तैयार मिलेगी: ', 'Open this link — the kundli will be ready: ') + ta.value }); }
+        catch (e) {}
+      });
+    }
+    if (window.desktop && window.desktop.openExternal) {
+      klinkBtn(foot, L('🌐 ब्राउज़र में खोलें', '🌐 Open in browser'), function () {
+        try { window.desktop.openExternal(ta.value); } catch (e) {}
+      });
+    }
+    klinkBtn(foot, L('बंद करें', 'Close'), function () { w.hidden = true; });
+    w.hidden = false;
+    try { ta.focus(); ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+  }
+
+  // ---------- 🔗 link से खोलें (desktop + web) ----------
+  function openOpenLinkModal() {
+    var w = klinkModal('openLinkModal2', '🔗 link से खोलें', '🔗 Open from a link');
+    var body = w.querySelector('.mbody'), foot = w.querySelector('.mfoot');
+    body.innerHTML = ''; foot.innerHTML = '';
+    body.appendChild(klinkEl('div', 'font-size:12.5px;color:#6b6152;margin:0 0 8px;line-height:1.4',
+      L('किसी से मिला link यहाँ चिपकाएँ (Ctrl+V / Cmd+V) और “खोलें” दबाएँ — कुंडली सीधे तैयार खुलेगी।',
+        'Paste a link you received (Ctrl+V / Cmd+V) and press “Open” — the kundli opens ready-made.')));
+    var ta = klinkEl('textarea', 'width:100%;box-sizing:border-box;height:74px;padding:8px;border:1px solid #b9b0a0;border-radius:8px;background:#fff;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#2a2620;resize:vertical;word-break:break-all', '');
+    ta.id = 'openLinkText'; ta.setAttribute('data-lp', 'यहाँ link चिपकाएँ…||Paste the link here…');
+    ta.placeholder = L('यहाँ link चिपकाएँ…', 'Paste the link here…');
+    body.appendChild(ta);
+    var err = klinkEl('div', 'font-size:12.5px;color:#b91c1c;min-height:18px;margin-top:8px;font-weight:600');
+    body.appendChild(err);
+    w.hidden = false;
+    setTimeout(function () { try { ta.focus(); } catch (e) {} }, 30);
+    // खिड़की खुलते समय clipboard में website वाला link हो तो पहले से भरा मिले (केवल अभी, लगातार नहीं)
+    readClipboardText().then(function (clip) {
+      if (!w.hidden && ta && !ta.value.trim() && /mybapuji\.com\/bnn-shakti\/?#?k=/.test(String(clip || '').replace(/\s+/g, ''))) {
+        ta.value = String(clip).trim();
+        try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {}
+      }
+    });
+    function doOpen() {
+      var txt = String(ta.value || '').trim();
+      var p = parseKundliLink(txt);
+      if (!p.ok) { err.textContent = klinkErrText(p.err); return; }
+      err.textContent = '';
+      w.hidden = true;
+      openKundliFromLink(p, txt);
+    }
+    klinkBtn(foot, L('खोलें', 'Open'), doOpen, true);
+    klinkBtn(foot, L('रद्द करें', 'Cancel'), function () { w.hidden = true; });
+    ta.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); doOpen(); } });
+    return w;
+  }
+  // चिपकाए link से कुंडली — kl-02 का ही रास्ता (openLinkKundli), इसलिए result/पट्टी/त्रुटि हूबहू
+  async function openKundliFromLink(p, rawText) {
+    LINK_PARSED = p;
+    await openLinkKundli();
+    if (LINK) setLinkHash(rawText);
+  }
+  // web पर पता (#k=…) — refresh पर वही कुंडली फिर खुले (desktop में नहीं)
+  function setLinkHash(text) {
+    if (window.desktop && window.desktop.isDesktop) return;
+    try {
+      var s = String(text || '');
+      var i = s.indexOf('#');
+      var frag = i >= 0 ? s.slice(i + 1) : s.replace(/^\?/, '');
+      if (!/^k=1(&|$)/.test(frag)) return;
+      history.replaceState(null, '', location.pathname + location.search + '#' + frag);
+    } catch (e) {}
+  }
+
+  // ---------- सूची की पंक्ति पर “link बनाएँ” (लंबा दबाव / छोटा मेन्यू) ----------
+  var REC_MENU = null;
+  function closeRecMenu() {
+    if (REC_MENU && REC_MENU.parentNode) REC_MENU.parentNode.removeChild(REC_MENU);
+    REC_MENU = null;
+  }
+  function openRecMenu(id, x, y, fromHold) {
+    var rec = null;
+    for (var i = 0; i < state.records.length; i++) if (state.records[i].id === id) rec = state.records[i];
+    if (!rec) return;
+    closeRecMenu();
+    var m = document.createElement('div');
+    m.id = 'recMenu';
+    m.style.cssText = 'position:fixed;z-index:70;background:#faf6ee;border:1px solid #b9b0a0;border-radius:8px;box-shadow:0 10px 26px rgba(30,20,5,.32);padding:4px;min-width:172px';
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn small';
+    b.style.cssText = 'width:100%;justify-content:flex-start;text-align:left';
+    b.textContent = L('🔗 link बनाएँ', '🔗 Make a link');
+    b.addEventListener('click', function () { closeRecMenu(); openMakeLinkModal(rec); });
+    m.appendChild(b);
+    document.body.appendChild(m);
+    var vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+    var r = m.getBoundingClientRect();
+    var left = Math.min(Math.max(6, x - 20), vw - r.width - 6);
+    var top = Math.min(Math.max(6, y + 6), vh - r.height - 6);
+    m.style.left = left + 'px'; m.style.top = top + 'px';
+    REC_MENU = m;
+    if (fromHold) {
+      // लंबा दबाव के बाद browser एक click भी भेजता है — वह कुंडली खोल देता, उसे रोको
+      var swallow = function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('#list')) { ev.stopPropagation(); ev.preventDefault(); }
+        document.removeEventListener('click', swallow, true);
+      };
+      document.addEventListener('click', swallow, true);
+      setTimeout(function () { document.removeEventListener('click', swallow, true); }, 800);
+    }
+    function onDocDown(ev) {
+      if (REC_MENU && !REC_MENU.contains(ev.target)) {
+        closeRecMenu();
+        document.removeEventListener('mousedown', onDocDown, true);
+        document.removeEventListener('touchstart', onDocDown, true);
+      }
+    }
+    setTimeout(function () {
+      document.addEventListener('mousedown', onDocDown, true);
+      document.addEventListener('touchstart', onDocDown, true);
+    }, 0);
+  }
+  function bindListLinkMenu() {
+    var list = $('list');
+    if (!list || list.__klinkBound) return;
+    list.__klinkBound = true;
+    var t = null, sx = 0, sy = 0, moved = false;
+    function rowOf(ev) { return ev.target && ev.target.closest ? ev.target.closest('.li[data-id]') : null; }
+    list.addEventListener('pointerdown', function (ev) {
+      var li = rowOf(ev); if (!li) return;
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      var id = +li.dataset.id; sx = ev.clientX; sy = ev.clientY; moved = false;
+      clearTimeout(t);
+      t = setTimeout(function () {
+        if (moved) return;
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+        openRecMenu(id, sx, sy, true);
+      }, 550);
+    });
+    list.addEventListener('pointermove', function (ev) {
+      if (!t) return;
+      if (Math.abs(ev.clientX - sx) > 9 || Math.abs(ev.clientY - sy) > 9) { moved = true; clearTimeout(t); t = null; }
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (evn) {
+      list.addEventListener(evn, function () { clearTimeout(t); t = null; });
+    });
+    list.addEventListener('contextmenu', function (ev) {
+      var li = rowOf(ev); if (!li) return;
+      ev.preventDefault();
+      openRecMenu(+li.dataset.id, ev.clientX, ev.clientY);
+    });
+  }
+
+  // ---------- result की पट्टी में “🔗 link” + सूची के पास “🔗 link से खोलें” ----------
+  function initLinkEntry() {
+    var bar = document.querySelector('#viewResult .rbar');
+    if (bar && !document.getElementById('btnRMakeLink')) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn'; b.id = 'btnRMakeLink';
+      b.setAttribute('data-l', '🔗 link||🔗 link');
+      b.textContent = L('🔗 link', '🔗 link');
+      // फ़ोन पर web build की .rbar दो-खाने की grid है — यह बटन पूरी पंक्ति ले,
+      // वरना पाँचवें बटन के साथ आधा खाना ख़ाली दिखता है (desktop के flex पर असर नहीं)
+      b.style.gridColumn = '1 / -1';
+      b.addEventListener('click', function () { openMakeLinkModal(RESULT_REC || currentRec()); });
+      bar.appendChild(b);
+    }
+    var side = document.querySelector('.side');
+    if (side && !document.getElementById('btnKLinkOpen')) {
+      var row = document.createElement('div');
+      row.className = 'row';
+      var o = document.createElement('button');
+      o.type = 'button'; o.className = 'btn small grow'; o.id = 'btnKLinkOpen';
+      o.setAttribute('data-l', '🔗 link से खोलें||🔗 Open from a link');
+      o.textContent = L('🔗 link से खोलें', '🔗 Open from a link');
+      o.addEventListener('click', function () {
+        if (window.BNNTerms && window.BNNTerms.isOpen && window.BNNTerms.isOpen()) { toast(L('पहले उपयोग की शर्तें स्वीकार करें', 'Please accept the terms first')); return; }
+        openOpenLinkModal();
+      });
+      row.appendChild(o);
+      var anchor = document.getElementById('btnDelList');
+      var arow = anchor ? anchor.closest('.row') : null;
+      if (arow && arow.parentNode) arow.parentNode.insertBefore(row, arow.nextSibling);
+      else side.insertBefore(row, side.firstChild ? side.firstChild.nextSibling : null);
+    }
+    bindListLinkMenu();
+  }
+
   // kl-03 (desktop) के लिए साझा API — कुछ भी अपने-आप नहीं खोलता
   window.BNNKundliLink = {
     version: KLINK_VER,
+    base: KLINK_BASE,
     parse: parseKundliLink,
     errText: klinkErrText,
     recFromParams: recFromLink,
+    make: klinkForRec,                 // record → link (dst सदा सहित)
+    dstOf: klinkDstOfRec,
+    openText: function (t) {           // चिपकाया text → कुंडली (ग़लत हो तो वही संदेश)
+      var p = parseKundliLink(t);
+      if (!p.ok) return p;
+      openKundliFromLink(p, t);
+      return p;
+    },
+    makeModal: openMakeLinkModal,
     state: function () { return LINK ? { rec: LINK.rec, gd: LINK.gd, gt: LINK.gt, savedId: LINK.savedId, savedRef: LINK.savedRef } : null; }
   };
 
@@ -3929,6 +4287,7 @@
     setLangFromStorage();
     fillCountries(); rebuildStates('Maharashtra'); fillTzList(); setTz('Asia/Kolkata', true);
     loadAppSettings(); loadState(); renderGroups(); renderList();
+    initLinkEntry();   // kl-03: result का “🔗 link”, सूची का “link बनाएँ”, “🔗 link से खोलें”
     $('fRef').value = state.nextRef; setStatus();
     applyDefaultPlace();
     ['fDate', 'fTime', 'fLat', 'fLon', 'fGmt', 'fPlace'].forEach(function (id) {
@@ -4281,7 +4640,17 @@
     $('stSave').addEventListener('click', saveSettingsClient);
     $('stClose').addEventListener('click', closeSettings);
     $('settingsModal').addEventListener('mousedown', function (ev) { if (ev.target === this) closeSettings(); });
-    document.addEventListener('keydown', function (ev) { if (ev.key !== 'Escape') return; if (!$('settingsModal').hidden) closeSettings(); if (!$('openModal').hidden) closeOpenModal(); if (!$('dataModal').hidden) closeDataModal(); if (!$('groupModal').hidden) closeGroupModal(); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      if (!$('settingsModal').hidden) closeSettings();
+      if (!$('openModal').hidden) closeOpenModal();
+      if (!$('dataModal').hidden) closeDataModal();
+      if (!$('groupModal').hidden) closeGroupModal();
+      var mk = document.getElementById('makeLinkModal'), ol = document.getElementById('openLinkModal2');
+      if (mk && !mk.hidden) mk.hidden = true;
+      if (ol && !ol.hidden) ol.hidden = true;
+      closeRecMenu();
+    });
     $('stLogoBtn').addEventListener('click', function () { $('stLogoFile').click(); });
     $('stLogoFile').addEventListener('change', function () {
       var f = this.files && this.files[0]; if (!f) return;

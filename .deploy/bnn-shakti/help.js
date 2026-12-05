@@ -20,6 +20,7 @@
       title: 'इस संस्करण में नया' + (VER ? ' (' + VER + ')' : ''),
       lines: [
         (VER ? 'संस्करण ' + VER + ' — ' : '') + 'उपयोग की शर्तें: पहली बार खुलने पर (और शर्तें बदलने पर एक बार) शर्तें पढ़कर स्वीकार करने की खिड़की आती है। पूरी शर्तें: mybapuji.com/bnn-shakti-terms/ — स्वीकृति इसी computer में दर्ज रहती है, कहीं भेजी नहीं जाती।',
+        '1.0.6 में: “🔗 link” — किसी भी कुंडली का link बनाकर भेजिए; खोलते ही कुंडली तैयार मिलती है (कुछ भरना नहीं)। “🔗 link से खोलें” से मिला link सीधे खोलिए। link में नाम हटाने और अभी का गोचर साथ भेजने के विकल्प हैं। पूरी बात: सहायता में “🔗 कुंडली का link — बनाना और खोलना”।',
         '1.0.5 में: नया “🧭 बटन गाइड” (इसी सहायता का दूसरा विषय): दो बटन से गाइड स्क्रीन पर चलती है — बाक़ी screen धुँधली, एक-एक बटन चमकता है और बगल में लिखा आता है कि वह क्या करता है और दबाने पर क्या दिखता है (→ अगला, ← पिछला, Esc बंद)।',
         'अपने-आप update: Windows में install (Setup) वाला software नया संस्करण पीछे-पीछे उतार लेता है — ऊपर पट्टी में “अभी update करें” दबाते ही बंद होकर नए संस्करण में खुल जाता है। Portable और Mac में “अभी डाउनलोड करें” से नई file software के भीतर से ही Downloads में आ जाती है।',
         'उसी विषय में सारे बटनों की पूरी सूची भी है। कोई कुंडली खुली न हो तो कुंडली-screen की गाइड एक नमूना कुंडली पर चलती है — वह सहेजी नहीं जाती और गाइड बंद होते ही हट जाती है।',
@@ -44,6 +45,28 @@
         'संदर्भ क्रमांक (Ref) अपने-आप बढ़ता है; किसी पुरानी कुंडली पर क्लिक करने पर वह फ़ॉर्म में खुल जाती है — बदलकर फिर सहेज सकते हैं।',
         'खोज: Ref No / नाम / ग्रुप / मोबाइल में से चुनकर ऊपर के खाने में लिखिए; नाम के आगे 📁 वाले बटन से भी सहेजी कुंडलियों की सूची खुलती है।',
         'ग्रुप बदलने के लिए “＋ नया ग्रुप” — जैसे परिवार, मित्र, ग्राहक।'
+      ]
+    },
+    {
+      id: 'link',
+      title: '🔗 कुंडली का link — बनाना और खोलना',
+      lines: [
+        'link बनाना: कोई कुंडली खोलकर नतीजे की ऊपर पट्टी में “🔗 link” दबाइए (🖨️ प्रिंट · 📄 PDF · 📄 PNG के पास — फ़ोन पर भी वहीं)। सूची से भी: किसी नाम पर लंबा दबाइए (फ़ोन) या छोटा मेन्यू/right-click (desktop) → “🔗 link बनाएँ”।',
+        'खिड़की में link तैयार मिलता है — [📋 copy] दबाइए (“✓ copy हुआ”)। ☐ “नाम हटाएँ” पर link में नाम की जगह “उदाहरण कुंडली” रहता है; ☐ “अभी का गोचर साथ भेजें” गोचर मोड खुला हो तभी चलता है।',
+        'भेजना: फ़ोन पर [📤 भेजें] (WhatsApp, ई-मेल आदि जो ऐप फ़ोन में हो), desktop ऐप में [🌐 ब्राउज़र में खोलें]। link हमेशा mybapuji.com/bnn-shakti/ वाला बनता है — desktop ऐप से बना link भी वहीं खुलता है।',
+        'निजता: link में जन्म-विवरण (नाम, तारीख़, समय, स्थान) खुला रहता है — सोच-समझकर भेजिए। मोबाइल नंबर, ग्रुप और नोट link में कभी नहीं जाते।',
+        'मिला link खोलना: बाईं पट्टी में सूची के पास “🔗 link से खोलें” → खाने में link चिपकाइए (Ctrl+V / Cmd+V) → [खोलें]। खिड़की खुलते समय clipboard में website वाला link हो तो खाना पहले से भरा मिलता है।',
+        'खुली कुंडली वही दिखती है जो भेजने वाले ने देखी थी (चार्ट, तालिकाएँ, दशा; गोचर साथ हो तो वह भी) — ऊपर पट्टी में “link से खुली कुंडली · [💾 सहेजें] [✕]”; सूची में अपने-आप नहीं जुड़ती। ग़लत/अधूरा link हो तो साफ़ संदेश आता है, कुछ नहीं खुलता।',
+        'website पर link से खुली कुंडली का पता (#k=…) बना रहता है — refresh करने पर वही कुंडली फिर खुलती है; ✕, “← वापस” या [💾 सहेजें] के बाद पता हट जाता है (सहेजने पर दोबारा refresh से दूसरी copy नहीं बनती)।'
+      ],
+      linesEn: [
+        'Making a link: open a kundli and press “🔗 link” in the top bar of the result (next to 🖨️ Print · 📄 PDF · 📄 PNG — same place on phones). From the list too: long-press a name (phone) or use the small menu / right-click (desktop) → “🔗 link बनाएँ / Make a link”.',
+        'The window shows the link ready — press [📋 Copy] (“✓ Copied”). With ☐ “Remove the name” the link carries “Sample Kundli” instead of the name; ☐ “Include the current transit” works only while transit mode is open.',
+        'Sending: on a phone [📤 Share] (WhatsApp, e-mail — whatever the phone has), in the desktop app [🌐 Open in browser]. The link is always mybapuji.com/bnn-shakti/ — a link made in the desktop app opens there too.',
+        'Privacy: the link carries the birth details (name, date, time, place) in plain form — share thoughtfully. Mobile number, group and notes are never included.',
+        'Opening a link you received: “🔗 Open from a link” in the left panel near the list → paste the link (Ctrl+V / Cmd+V) → [Open]. If the clipboard already holds a site link when the window opens, the box comes pre-filled.',
+        'The kundli opens exactly as the sender saw it (chart, tables, dasha; the transit too if included) — the bar above says “Kundli opened from a link · [💾 Save] [✕]”; it is not added to the list by itself. A wrong/incomplete link shows a clear message and nothing opens.',
+        'On the website the address (#k=…) stays while the linked kundli is open — refresh brings the same kundli back; ✕, “← Back” or [💾 Save] clear it (after saving, a refresh does not make a second copy).'
       ]
     },
     {
@@ -237,8 +260,11 @@
     if (t.guide && window.BNNGuide && window.BNNGuide.refHtml) {
       html += window.BNNGuide.refHtml()          // 1.0.5: बटन गाइड (guide.js) — सूची + शुरू करने के बटन
     } else {
+      var isEn = false
+      try { isEn = localStorage.getItem('bnn_lang_v1') === 'en' } catch (e) {}
+      var lines = (isEn && t.linesEn) ? t.linesEn : t.lines
       html += '<ul>'
-      for (var j = 0; j < t.lines.length; j++) html += '<li>' + t.lines[j] + '</li>'
+      for (var j = 0; j < lines.length; j++) html += '<li>' + lines[j] + '</li>'
       html += '</ul>'
     }
     if (COURSE_URL) html += '<div class="helpCourse">📘 <a href="' + COURSE_URL + '" id="helpCourseLink">BNN ज्योतिष सीखें — mybapuji.com पर निःशुल्क course</a></div>'

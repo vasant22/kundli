@@ -110,7 +110,8 @@ describe.skipIf(!hasApp)('kl-02 — link से कुंडली', () => {
       lat: 18.5204, lon: 73.8567, gmt: 5.5, dst: 0, place: 'Pune'
     })
     expect(bar(w)).toBeTruthy()              // पट्टी मौजूद (engine-fail की हालत में भी)
-    expect(w.location.hash).toBe('')          // पता साफ़ — refresh पर अपने-आप दोबारा नहीं
+    // kl-03 का फ़ैसला (क): पता रहता है, ताकि refresh पर वही कुंडली फिर खुले
+    expect(w.location.hash).toBe('#' + new URLSearchParams(Object.assign({ k: '1' }, GITA)).toString())
     w.close()
   })
 
