@@ -1,11 +1,11 @@
 {
-  "version": "1.0.6",
-  "date": "2026-11-18",
-  "note": "उपयोग की शर्तें — पहली बार खुलने पर पढ़कर स्वीकार करने की खिड़की (ज्योतिष अस्वीकरण, निजता, निःशुल्क लाइसेंस)",
+  "version": "1.0.7",
+  "date": "2026-12-05",
+  "note": "कुंडली का link: “🔗 link” से किसी भी कुंडली का link बनाइए और भेजिए — खोलते ही कुंडली तैयार (कुछ भरना नहीं); “🔗 link से खोलें”; फ़ोन पर बड़े बटन और साफ़ तालिकाएँ; सहेजी कुंडली खोलने पर तारीख़/समय पर धुंधला ढाँचा चढ़ने की ग़लती ठीक।",
   "courseUrl": "",
   "url": "https://mybapuji.com/free-bhrigu-nandi-nadi-jyotish-software-download/",
   "sha512": {
-    "portable": "nvcqWcdYOrXNJTSsBx5kNp2kGOft61N8wOgH9+Uezft42TKyZNmXsQz7eshEj984912my9U2DvRiU+YRgUqyYQ==",
-    "mac": "bODDdl/iNwHZexSh30lR8molO3v2lmG4wHG4kZIJwc11IeISRrYnEPHsH3OwyetnK0B2BEYAo9JzUuhnJ5fCXQ=="
+    "portable": "Zb6KRqgtGJw3Mdw/ReX1GeEwNYgM5cnTPELIgMlKbO/s9U34lMdvyULaNhn1g3y8s/R2EN7F1Q533eN2iXlPyA==",
+    "mac": "aoc3EpcLLNLl3aL4YXwfUkNu0HjH5WM31ISoy8NOHYf95qT7y3WZfQWrof6U2IeP0y0zFDEni/GwsKVW/m0evQ=="
   }
 }
