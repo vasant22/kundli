@@ -1,11 +1,11 @@
-// tests/bnn-bhava-edge-rule.test.js — राउंड 64 / सुधार-3 भाग 5 (31-10-2026),
-// सीमा 12-12-2026 को 1° पर (पाठ 89 / कक्षा 12 का सूत्र)।
+// tests/bnn-bhava-edge-rule.test.js — राउंड 64 / सुधार-3 भाग 5 (31-10-2026); 1.0.9 (12-12-2026) में फिर पक्का।
 // भाव-सीमा का नियम BNN का सामान्य नियम है (`COMBO_SETTINGS.bhavaEdgeRule`):
-// अगली संधि तक `COMBO_SETTINGS.bhavaEdgeDeg` (1°) या कम बचा हो तो ग्रह BHAVA तालिका में
-// अगले भाव में — प्रतिशत = 100 × (1 − |d|/(0.942 × W_पुराना)), |d| = अगली संधि तक की दूरी।
-// इससे ज़्यादा पहले वाला ग्रह अपने ही भाव में रहता है; उसका प्रतिशत ऋणात्मक निकले तो 0।
-// 1° की सीमा भी सर के software की Natal BHAVA (Coimbatore 31-12-1977 12:00) को हूबहू देती है —
-// वहाँ एक ही ग्रह संधि के पास है (शनि 0.52° पहले → भाव 6, VEN के बाद 98.2)।
+// जिस ग्रह का भाव-प्रतिशत (0.942 वाला) ऋणात्मक हो — यानी वह भाव के अंतिम ~5.8% में हो
+// (24° भाव → 1°24′, 30° → 1°45′, 34° → 1°58′) — वह BHAVA तालिका में अगले भाव में;
+// प्रतिशत = 100 × (1 − |d|/(0.942 × W_पुराना)), |d| = अगली संधि तक की दूरी।
+// सर के software से पक्का: Natal BHAVA (Coimbatore 31-12-1977 12:00) — शनि 0.52° पहले → भाव 6;
+// गोचर BHAVA (31-10-2026 07:21) — सूर्य 1°33′ पहले (भाव 33°28′) → भाव 8 (tests/bnn-transit-combos.test.js)।
+// कक्षा का "1°" (पाठ 89) इसका सरल रूप है। 1.0.8 में सीमा 1° की गई थी — वह 1.0.9 में वापस।
 // SPECIAL और PLANET तालिकाओं पर यह नियम नहीं लगता — नीचे उसकी भी जाँच है।
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
@@ -77,15 +77,14 @@ describe('राउंड 64 — भाव-सीमा का नियम (Nat
 })
 
 // ---------------------------------------------------------------------------
-// 12-12-2026 — सीमा 1° (पाठ 89 / कक्षा 12): तीन पक्के नियम। नक़ली चार्ट के भाव सब
-// ठीक 30° के हैं, इसलिए सीमा हूबहू नापी जा सकती है (P() deg.min लेता है — यहाँ सीधा
-// दशमलव चाहिए, इसलिए अलग helper)।
+// 12-12-2026 (1.0.9) — सीमा = भाव का अंतिम ~5.8% (0.942 वाला प्रतिशत ऋणात्मक)। नक़ली चार्ट के
+// भाव सब ठीक 30° के, इसलिए सीमा = 30 × 0.058 = 1.74°।
 const evenCusps = Array.from({ length: 12 }, (_, i) => ({ longitude: i * 30 }))
 const Q = (key, lon) => ({ key, longitude: lon, rashi: Math.floor(lon / 30) % 12, degInSign: lon % 30, retro: false })
 
-describe('भाव-सीमा 1° (पाठ 89) — नक़ली 30° भाव', () => {
-  it('सीमा config में है: COMBO_SETTINGS.bhavaEdgeDeg = 1.0', () => {
-    expect(COMBO_SETTINGS.bhavaEdgeDeg).toBe(1.0)
+describe('भाव-सीमा = भाव का अंतिम ~5.8% (1.0.9) — नक़ली 30° भाव', () => {
+  it('1.0.8 वाला 1° का खाना अब नहीं', () => {
+    expect(COMBO_SETTINGS.bhavaEdgeDeg).toBeUndefined()
   })
 
   it('(क) संधि से 0.75° पहले → अगले भाव में, उस पंक्ति में सबसे आगे', () => {
@@ -97,24 +96,24 @@ describe('भाव-सीमा 1° (पाठ 89) — नक़ली 30° भ
     expect(mer.percent).toBeCloseTo(100 * (1 - 0.75 / (0.942 * 30)), 6)
   })
 
-  it('(ख) संधि से 1.5° पहले → अपने ही भाव में, प्रतिशत 0, पंक्ति में सबसे पीछे', () => {
-    const planets = [Q('mercury', 28.5), Q('sun', 10), Q('moon', 125)]
-    const rows = bhavaCombinations(planets, evenCusps, 'AP')
-    expect(names(rows[1].list159)).toEqual(['MOO', 'SUN', 'MER'])
-    expect(names(rows[2].list159)).not.toContain('MER')
-    const mer = rows[1].list159[rows[1].list159.length - 1]
-    expect(mer.key).toBe('mercury')
-    expect(mer.distance).toBeCloseTo(28.5, 9)
-    expect(mer.percent).toBe(0)
-  })
-
-  it('(ग) ठीक 1.0° पहले → अगले भाव में', () => {
-    const planets = [Q('mercury', 29), Q('sun', 40)]
+  it('(ख) संधि से 1.5° पहले (सीमा 1.74° के भीतर) → अगले भाव में', () => {
+    const planets = [Q('mercury', 28.5), Q('sun', 40)]
     const rows = bhavaCombinations(planets, evenCusps, 'AP')
     expect(names(rows[2].list159)).toEqual(['MER', 'SUN'])
     expect(names(rows[1].list159)).not.toContain('MER')
-    expect(rows[2].list159[0].distance).toBeCloseTo(1.0, 9)
-    expect(rows[2].list159[0].percent).toBeCloseTo(100 * (1 - 1 / (0.942 * 30)), 6)
+    expect(rows[2].list159[0].distance).toBeCloseTo(1.5, 9)
+    expect(rows[2].list159[0].percent).toBeCloseTo(100 * (1 - 1.5 / (0.942 * 30)), 6)
+  })
+
+  it('(ग) संधि से 2.0° पहले (सीमा से बाहर) → अपने भाव में, प्रतिशत धनात्मक (~0.92)', () => {
+    const planets = [Q('mercury', 28), Q('sun', 10)]
+    const rows = bhavaCombinations(planets, evenCusps, 'AP')
+    expect(names(rows[1].list159)).toEqual(['SUN', 'MER'])
+    expect(names(rows[2].list159)).not.toContain('MER')
+    const mer = rows[1].list159[1]
+    expect(mer.distance).toBeCloseTo(28, 9)
+    expect(mer.percent).toBeCloseTo(100 * (1 - 28 / (0.942 * 30)), 6)
+    expect(mer.percent).toBeGreaterThan(0)
   })
 })
 

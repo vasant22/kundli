@@ -5151,7 +5151,6 @@
 		returnedCatchDeg: 1,
 		aspectForwardDeg: 1,
 		bhavaEdgeRule: true,
-		bhavaEdgeDeg: 1,
 		zoneOverDeg: 1,
 		zoneUnderDeg: 1
 	});
@@ -5414,11 +5413,11 @@
 			const w = norm$5(cuspList[b % 12] - cuspList[b - 1]) || 360;
 			let dist = d;
 			let pct = planetToBhavaPercent(d, w);
-			if (COMBO_SETTINGS.bhavaEdgeRule && w - d <= COMBO_SETTINGS.bhavaEdgeDeg + 1e-9) {
+			if (COMBO_SETTINGS.bhavaEdgeRule && pct < 0) {
 				b = b % 12 + 1;
 				dist = w - d;
 				pct = planetToBhavaPercent(dist, w);
-			} else if (pct < 0) pct = 0;
+			}
 			perBhava[b].push({
 				type: "planet",
 				key: other.key,

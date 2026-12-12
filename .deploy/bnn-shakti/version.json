@@ -1,11 +1,11 @@
 {
-  "version": "1.0.8",
+  "version": "1.0.9",
   "date": "2026-12-12",
-  "note": "भाव-तालिका में संधि की सीमा 1°: अगली संधि से 1° या कम पहले बैठा ग्रह अगले भाव का; 1° से ज़्यादा पहले वाला अपने भाव में (प्रतिशत 0)। कुछ कुंडलियों में एक-दो खाने बदलते हैं; बाक़ी गणना और सब सुविधाएँ वैसे ही।",
+  "note": "भाव-तालिका में संधि की सीमा फिर सर के software जैसी: भाव के अंतिम लगभग 6% (भाव की लंबाई के अनुसार 1°25′ से 2°) में बैठा ग्रह अगले भाव का। 1.0.8 का 1° वाला बदलाव वापस — सर के software के गोचर-चित्र से पुष्टि हुई। बाकी सब वही।",
   "courseUrl": "",
   "url": "https://mybapuji.com/free-bhrigu-nandi-nadi-jyotish-software-download/",
   "sha512": {
-    "portable": "pSRg/XYY8UHbaV7bLEWv/ASzf94AphjHMacSHBfKzb/wP3/tLVRd34DbuWc8V3FldJa2LnMIydBuJUZjZi4PEQ==",
-    "mac": "XBFtw/Kb3VrhiS8L4NXrPVUw9h9+2RMerx7xe/X85s27dDLOLgfTNAycLu8eXE8CyLkAYH99J9gXwRH/qWU1NQ=="
+    "portable": "/LuqJIxpfuekDWbw5hbbiHU06Na00Na82qSP13eKsdua2rWs8xNhW8vySp19rpfGW8v7cKZ+iBwbW/NXvJLK3A==",
+    "mac": "vwEyTAZBfyBOmPZue0SDDyU2OW82lYzPq5DJ3vRN6i8u5IMv6/Z8fVkaiBr/W/BbCz6pPtFbURl7PKu3NyHHJQ=="
   }
 }
