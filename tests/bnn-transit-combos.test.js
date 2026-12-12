@@ -104,32 +104,46 @@ describe('राउंड 64 — गोचर की PLANET COMBINATION (सर 
 })
 
 // ---------- BHAVA COMBINATION — TRANSIT (भाग D-क: संधि से पीछे वाला ग्रह अगले भाव में) ----------
-// सर के software की 12 पंक्तियाँ — 12/12 हूबहू (क्रम सहित)। यहाँ '#' गोचर-वक्री से है।
+// सर के software की 12 पंक्तियाँ (क्रम सहित)। यहाँ '#' गोचर-वक्री से है।
+// ⚠ 12-12-2026: सीमा 1° (पाठ 89 / कक्षा 12) पर आई — इससे पहले 0.942 वाला प्रतिशत ऋणात्मक
+// होने पर (भाव के अंतिम ~5.8%) ग्रह अगले भाव में जाता था। इस चार्ट में सिर्फ़ गोचर का
+// सूर्य बदला: तुला 13°25' = 8वीं संधि (तुला 14°58') से 1°33' पहले, भाव 7 चौड़ा 33°28' है —
+// 1° से बाहर, इसलिए अब भाव 7 में ही रहता है और उसका प्रतिशत 0 है (B03/B07/B11 में अंत में).
+// सर के software ने उसे भाव 8 में दिखाया था — यही सीमा का एकमात्र ज्ञात फ़र्क़ है, सर से
+// पूछना बाक़ी (रिपोर्ट 2026-12-12-bhav-seema-1-ansh.md)।
 const SH = { sun: 'SUN', moon: 'MOO', mars: 'MAR', mercury: 'MER', jupiter: 'JUP', venus: 'VEN', saturn: 'SAT', rahu: 'RAH', ketu: 'KET' }
 const tnames = (list) => list.map((e) => (e.type === 'aspect' ? e.label
   : SH[e.key] + (e.natalRetro && e.key !== 'rahu' && e.key !== 'ketu' ? '#' : '')))
 
-describe('राउंड 64 — गोचर की BHAVA COMBINATION (सर के software से, 12/12)', () => {
+describe('राउंड 64 — गोचर की BHAVA COMBINATION (सर के software से; सूर्य की भाव-सीमा 1°)', () => {
   const rows = bhavaCombinationsTransit(transit, cusps, 'AP')
   const EXPECT = {
     1: ['SAT#', 'MAR', 'JUP', 'KET'],
     2: [],
-    3: ['SAT3', 'VEN#', 'RAH'],
-    4: ['SUN', 'MER#', 'MOO'],
+    3: ['SAT3', 'VEN#', 'RAH', 'SUN'],
+    4: ['MER#', 'MOO'],
     5: ['SAT#', 'MAR', 'JUP', 'KET'],
     6: [],
-    7: ['VEN#', 'RAH'],
-    8: ['SUN', 'MAR4', 'MER#', 'MOO'],
+    7: ['VEN#', 'RAH', 'SUN'],
+    8: ['MAR4', 'MER#', 'MOO'],
     9: ['SAT#', 'MAR', 'JUP', 'KET'],
     10: ['SAT10'],
-    11: ['VEN#', 'RAH'],
-    12: ['SUN', 'MER#', 'MOO', 'MAR8'],
+    11: ['VEN#', 'RAH', 'SUN'],
+    12: ['MER#', 'MOO', 'MAR8'],
   }
   for (let n = 1; n <= 12; n++) {
     it('B' + String(n).padStart(2, '0') + ' — ' + (EXPECT[n].join(', ') || 'ख़ाली'), () => {
       expect(tnames(rows[n].list159)).toEqual(EXPECT[n])
     })
   }
+
+  it('सूर्य 8वीं संधि से 1°33′ पहले → 1° की सीमा से बाहर, भाव 7 में, प्रतिशत 0', () => {
+    const sun = (n) => rows[n].list159.find((e) => e.type === 'planet' && e.key === 'sun')
+    expect(sun(7).percent).toBe(0)
+    expect(sun(7).distance).toBeCloseTo(31.93, 1)
+    expect(names(rows[7].list159)).toContain('sun')
+    for (const n of [4, 8, 12]) expect(rows[n].list159.some((e) => e.key === 'sun')).toBe(false)
+  })
 })
 
 // ---------- दूसरा केस: गोचर = जन्म-समय (सुधार-3, 31-10-2026) ----------

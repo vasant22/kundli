@@ -1,11 +1,11 @@
 {
-  "version": "1.0.7",
-  "date": "2026-12-05",
-  "note": "कुंडली का link: “🔗 link” से किसी भी कुंडली का link बनाइए और भेजिए — खोलते ही कुंडली तैयार (कुछ भरना नहीं); “🔗 link से खोलें”; फ़ोन पर बड़े बटन और साफ़ तालिकाएँ; सहेजी कुंडली खोलने पर तारीख़/समय पर धुंधला ढाँचा चढ़ने की ग़लती ठीक।",
+  "version": "1.0.8",
+  "date": "2026-12-12",
+  "note": "भाव-तालिका में संधि की सीमा 1°: अगली संधि से 1° या कम पहले बैठा ग्रह अगले भाव का; 1° से ज़्यादा पहले वाला अपने भाव में (प्रतिशत 0)। कुछ कुंडलियों में एक-दो खाने बदलते हैं; बाक़ी गणना और सब सुविधाएँ वैसे ही।",
   "courseUrl": "",
   "url": "https://mybapuji.com/free-bhrigu-nandi-nadi-jyotish-software-download/",
   "sha512": {
-    "portable": "Zb6KRqgtGJw3Mdw/ReX1GeEwNYgM5cnTPELIgMlKbO/s9U34lMdvyULaNhn1g3y8s/R2EN7F1Q533eN2iXlPyA==",
-    "mac": "aoc3EpcLLNLl3aL4YXwfUkNu0HjH5WM31ISoy8NOHYf95qT7y3WZfQWrof6U2IeP0y0zFDEni/GwsKVW/m0evQ=="
+    "portable": "pSRg/XYY8UHbaV7bLEWv/ASzf94AphjHMacSHBfKzb/wP3/tLVRd34DbuWc8V3FldJa2LnMIydBuJUZjZi4PEQ==",
+    "mac": "XBFtw/Kb3VrhiS8L4NXrPVUw9h9+2RMerx7xe/X85s27dDLOLgfTNAycLu8eXE8CyLkAYH99J9gXwRH/qWU1NQ=="
   }
 }

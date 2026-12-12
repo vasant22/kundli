@@ -1,10 +1,15 @@
-// tests/bnn-bhava-edge-rule.test.js — राउंड 64 / सुधार-3 भाग 5 (31-10-2026)
-// भाव-सीमा का नियम अब BNN का सामान्य नियम है (`COMBO_SETTINGS.bhavaEdgeRule`):
-// जिस ग्रह का भाव-प्रतिशत (0.942 वाला) ऋणात्मक हो, वह BHAVA तालिका में अगले भाव में —
-// प्रतिशत = 100 × (1 − |d|/(0.942 × W_पुराना)), |d| = अगली संधि तक की दूरी।
-// सर के software की Natal BHAVA (Coimbatore 31-12-1977 12:00) से 12/12 पक्का।
+// tests/bnn-bhava-edge-rule.test.js — राउंड 64 / सुधार-3 भाग 5 (31-10-2026),
+// सीमा 12-12-2026 को 1° पर (पाठ 89 / कक्षा 12 का सूत्र)।
+// भाव-सीमा का नियम BNN का सामान्य नियम है (`COMBO_SETTINGS.bhavaEdgeRule`):
+// अगली संधि तक `COMBO_SETTINGS.bhavaEdgeDeg` (1°) या कम बचा हो तो ग्रह BHAVA तालिका में
+// अगले भाव में — प्रतिशत = 100 × (1 − |d|/(0.942 × W_पुराना)), |d| = अगली संधि तक की दूरी।
+// इससे ज़्यादा पहले वाला ग्रह अपने ही भाव में रहता है; उसका प्रतिशत ऋणात्मक निकले तो 0।
+// 1° की सीमा भी सर के software की Natal BHAVA (Coimbatore 31-12-1977 12:00) को हूबहू देती है —
+// वहाँ एक ही ग्रह संधि के पास है (शनि 0.52° पहले → भाव 6, VEN के बाद 98.2)।
 // SPECIAL और PLANET तालिकाओं पर यह नियम नहीं लगता — नीचे उसकी भी जाँच है।
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { initEphemeris } from '../src/astro.js'
+import { computeBhavaChalit } from '../src/bnn/kp.js'
 import { COMBO_SETTINGS, bhavaCombinations, planetCombinations } from '../src/bnn/combos.js'
 import { specialTables } from '../src/bnn/special.js'
 
@@ -68,5 +73,74 @@ describe('राउंड 64 — भाव-सीमा का नियम (Nat
     const pc = planetCombinations(natal, 'AP', { cusps })
     const labels = pc.jupiter.list1579.map((e) => (e.type === 'aspect' ? e.label : SH[e.key]))
     expect(labels).toContain('SAT10')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 12-12-2026 — सीमा 1° (पाठ 89 / कक्षा 12): तीन पक्के नियम। नक़ली चार्ट के भाव सब
+// ठीक 30° के हैं, इसलिए सीमा हूबहू नापी जा सकती है (P() deg.min लेता है — यहाँ सीधा
+// दशमलव चाहिए, इसलिए अलग helper)।
+const evenCusps = Array.from({ length: 12 }, (_, i) => ({ longitude: i * 30 }))
+const Q = (key, lon) => ({ key, longitude: lon, rashi: Math.floor(lon / 30) % 12, degInSign: lon % 30, retro: false })
+
+describe('भाव-सीमा 1° (पाठ 89) — नक़ली 30° भाव', () => {
+  it('सीमा config में है: COMBO_SETTINGS.bhavaEdgeDeg = 1.0', () => {
+    expect(COMBO_SETTINGS.bhavaEdgeDeg).toBe(1.0)
+  })
+
+  it('(क) संधि से 0.75° पहले → अगले भाव में, उस पंक्ति में सबसे आगे', () => {
+    const planets = [Q('mercury', 29.25), Q('sun', 31), Q('moon', 45)]
+    const rows = bhavaCombinations(planets, evenCusps, 'AP')
+    expect(names(rows[2].list159)).toEqual(['MER', 'SUN', 'MOO'])
+    const mer = rows[2].list159[0]
+    expect(mer.distance).toBeCloseTo(0.75, 9)
+    expect(mer.percent).toBeCloseTo(100 * (1 - 0.75 / (0.942 * 30)), 6)
+  })
+
+  it('(ख) संधि से 1.5° पहले → अपने ही भाव में, प्रतिशत 0, पंक्ति में सबसे पीछे', () => {
+    const planets = [Q('mercury', 28.5), Q('sun', 10), Q('moon', 125)]
+    const rows = bhavaCombinations(planets, evenCusps, 'AP')
+    expect(names(rows[1].list159)).toEqual(['MOO', 'SUN', 'MER'])
+    expect(names(rows[2].list159)).not.toContain('MER')
+    const mer = rows[1].list159[rows[1].list159.length - 1]
+    expect(mer.key).toBe('mercury')
+    expect(mer.distance).toBeCloseTo(28.5, 9)
+    expect(mer.percent).toBe(0)
+  })
+
+  it('(ग) ठीक 1.0° पहले → अगले भाव में', () => {
+    const planets = [Q('mercury', 29), Q('sun', 40)]
+    const rows = bhavaCombinations(planets, evenCusps, 'AP')
+    expect(names(rows[2].list159)).toEqual(['MER', 'SUN'])
+    expect(names(rows[1].list159)).not.toContain('MER')
+    expect(rows[2].list159[0].distance).toBeCloseTo(1.0, 9)
+    expect(rows[2].list159[0].percent).toBeCloseTo(100 * (1 - 1 / (0.942 * 30)), 6)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// पाठ 89 की जाँच-कुंडली (course की, बदलनी नहीं): 17-11-1985 21:04 IST, इंदौर
+// 22.7196 N / 75.8577 E, पुरुष। 1-5-9 तालिका AP।
+describe('पाठ 89 की जाँच-कुंडली — 17-11-1985 21:04 IST, इंदौर', () => {
+  let k
+  beforeAll(async () => {
+    const swe = await initEphemeris()
+    k = computeBhavaChalit(swe, { year: 1985, month: 11, day: 17, hour: 15, minute: 34, second: 0 },
+      { latitude: 22.7196, longitude: 75.8577 })
+  })
+
+  it('B01 = VEN, SUN, SAT · B02 = MAR, SAT10, RAH · B03 = MOO · B04 = JUP, MER, KET', () => {
+    const rows = bhavaCombinations(k.planets, k.cusps, 'AP')
+    expect(names(rows[1].list159)).toEqual(['VEN', 'SUN', 'SAT'])
+    expect(names(rows[2].list159)).toEqual(['MAR', 'SAT10', 'RAH'])
+    expect(names(rows[3].list159)).toEqual(['MOO'])
+    expect(names(rows[4].list159)).toEqual(['JUP', 'MER', 'KET'])
+  })
+
+  it('शुक्र 5वीं संधि से 0.76° पहले → भाव 5 में, 98%', () => {
+    const rows = bhavaCombinations(k.planets, k.cusps, 'AP')
+    const ven = rows[1].list159.find((e) => e.key === 'venus')
+    expect(ven.distance).toBeLessThan(1)
+    expect(Math.round(ven.percent)).toBe(98)
   })
 })
