@@ -5125,10 +5125,10 @@
 		return 100 * (1 - d / (PERCENT_SETTINGS.p2bWidthFactor * width));
 	}
 	/**
-	* Aspect point → bhava (guru rule, 2026-10-08): closeness is counted with the
+	* Aspect point → bhava (2026-10-08): closeness is counted with the
 	* FIXED 30° span, not the bhava width: p = 100 × (1 − d / 30), d = degrees
 	* from the landing bhava's start cusp. Verified exact on a test chart
-	* (MAR4-71, MAR8-65, SAT3-13, SAT10-6) and within ±1 on the Gudiya chart
+	* (MAR4-71, MAR8-65, SAT3-13, SAT10-6) and within ±1 on a second test chart
 	* (MAR8≈28, SAT3-72, SAT10-82). A point at d ≥ 30° is not listed at all.
 	* (The old code wrongly used the planet form 100×(1 − d/(0.942×W)) here.)
 	*/
@@ -5136,9 +5136,9 @@
 		return 100 * (1 - d / PERCENT_SETTINGS.aspectSpanDeg);
 	}
 	/**
-	* The old face's row-label suffix (e.g. "JUP#-91"): the planet's closeness to
-	* its own bhava WITHOUT the 0.942 factor — 100 × (1 − d / W). Verified 9/9
-	* against the user's screenshots (JUP 91, SUN 18, MOO 95, MAR 69, MER 15,
+	* The row-label suffix (e.g. "JUP#-91"): the planet's closeness to
+	* its own bhava WITHOUT the 0.942 factor — 100 × (1 − d / W). Checked 9/9
+	* on a test chart (JUP 91, SUN 18, MOO 95, MAR 69, MER 15,
 	* VEN 95, SAT 27, RAH 20, KET 20). Used in the display only.
 	*/
 	function planetToBhavaPlainPercent(d, width) {
@@ -5169,7 +5169,7 @@
 	/**
 	* Seat positions per mode. BP = natal positions; AP = mutual-exchange pairs
 	* swapped (sign, degree AND motion status — R6). `natalRetro` keeps the '#'.
-	* `exchanged` marks parivartana-pair planets (the guru catch below uses it).
+	* `exchanged` marks parivartana-pair planets (the returned-degree catch below uses it).
 	*/
 	function seatPositions(planets, mode = "AP") {
 		const seats = {};
@@ -5380,7 +5380,7 @@
 		return 12;
 	}
 	/**
-	* The old face's row-label suffix: { bhava, value } — the planet's closeness
+	* The row-label suffix: { bhava, value } — the planet's closeness
 	* to its own bhava in the plain form (no 0.942 factor). Natal position used
 	* in both modes.
 	*/
@@ -5399,7 +5399,7 @@
 	* Rows for both tabs. Returns { [n]: { list159, list1579 } } — each list is
 	* ordered by closeness (percentage) descending. Aspect entries appear only in
 	* the row of the bhava they land on (fixed 30° span; a point ≥30° past the
-	* cusp is not listed — guru, 2026-10-08); in list1579 Ra/Ke in the n+6 bhava
+	* cusp is not listed — 2026-10-08); in list1579 Ra/Ke in the n+6 bhava
 	* are skipped.
 	*/
 	function bhavaCombinations(planets, cusps, mode = "AP") {
@@ -5713,8 +5713,8 @@
 	* Length = floor(Y × 366 × b / 120) days; the last one ends on the maha end.
 	* The FIRST mahadasha is partial (it began before birth): its earlier bhukthis
 	* are returned as `blank` rows and the first visible one keeps only its
-	* remaining part — the traditional format's print shows exactly this shape
-	* (sample PDF, user 2026-10-07; the elapsed part is shown as empty rows).
+	* remaining part — the print layout shows exactly this shape
+	* (the elapsed part is shown as empty rows).
 	*/
 	function bhukthiList(maha, birth, settings = DASHA_SETTINGS) {
 		const b0 = birthYMD(birth);
@@ -5840,7 +5840,7 @@
 	/**
 	* Full tree for the BNN page: balance + nine mahadashas. Every mahadasha
 	* carries its nine `bhukthis` and every (non-blank) bhukthi its nine
-	* `andhirams`, so the page can walk the tree by hand (user 2026-10-13, same
+	* `andhirams`, so the page can walk the tree by hand (2026-10-13, same
 	* behaviour as the Windows app). `running` keeps pointing at the rows running
 	* today — print / all-chart keep reading exactly what they read before.
 	* @param swe — initialised SwissEph instance
