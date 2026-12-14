@@ -43,7 +43,7 @@ describe.skipIf(!hasApp)('संस्करण दिखना (राउंड
     expect(VER).toMatch(/^\d+\.\d+\.\d+$/)
     expect(b.textContent).toBe('v' + VER)
     expect(b.hidden).toBe(false)
-    expect(VER).toBe('1.0.9')                     // 1.0.9 (12-12-2026: भाव-सीमा फिर 1.0.7 जैसी); संस्करण बदले तो यहाँ भी
+    expect(VER).toBe('1.0.10')                     // 1.0.9 (12-12-2026: भाव-सीमा फिर 1.0.7 जैसी); संस्करण बदले तो यहाँ भी
     // शीर्षक (title) भी उसी स्रोत से
     expect(w.document.title).toBe('BNN Shakti ' + VER)
   })

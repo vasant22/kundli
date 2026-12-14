@@ -61,6 +61,9 @@ describe('SEO essentials — कुंडली / मिलान / पंचा
       expect((html.match(/<details class="faq-item">/g) || []).length).toBeGreaterThanOrEqual(3)
       expect((html.match(/<summary>/g) || []).length).toBeGreaterThanOrEqual(3)
       expect(html.indexOf('aria-label="और मुफ़्त टूल"')).toBeGreaterThan(html.lastIndexOf('</details>'))
+      // अंक ज्योतिष page का internal link (19 Nov 2026)
+      const nav = html.slice(html.indexOf('aria-label="और मुफ़्त टूल"'))
+      expect(nav.slice(0, nav.indexOf('</nav>'))).toContain('href="/ank-jyotish-numerology/"')
     })
   }
 })

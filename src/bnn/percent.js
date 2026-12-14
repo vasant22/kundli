@@ -24,7 +24,7 @@ export function planetToBhavaPercent(d, width) {
 /**
  * Aspect point → bhava (guru rule, 2026-10-08): closeness is counted with the
  * FIXED 30° span, not the bhava width: p = 100 × (1 − d / 30), d = degrees
- * from the landing bhava's start cusp. Verified exact on the reference chart
+ * from the landing bhava's start cusp. Verified exact on a test chart
  * (MAR4-71, MAR8-65, SAT3-13, SAT10-6) and within ±1 on the Gudiya chart
  * (MAR8≈28, SAT3-72, SAT10-82). A point at d ≥ 30° is not listed at all.
  * (The old code wrongly used the planet form 100×(1 − d/(0.942×W)) here.)

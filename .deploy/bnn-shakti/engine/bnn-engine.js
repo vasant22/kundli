@@ -5330,7 +5330,7 @@
 	* All nine planet combinations for a mode. Returns per planet
 	* { list159, list1579 } — 1579 is the full list (zones 1-5-7-9);
 	* 159 keeps only the 1-5-9-zone members (7th-zone members drop, aspects stay).
-	* (159/1579 split verified against the user's software screenshots.)
+	* (159/1579 split checked on test charts.)
 	* `opts.cusps` is passed through for the returned-degree catch.
 	*/
 	function planetCombinations(planets, mode = "AP", opts = {}) {
