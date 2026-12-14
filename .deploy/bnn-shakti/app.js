@@ -65,7 +65,7 @@
     var sha = (u.sha512 && (UPD_MODE === 'portable' || UPD_MODE === 'mac')) ? u.sha512[UPD_MODE] : '';
     var inApp = !!(sha && window.desktop && window.desktop.updDownload);
     updShow(L('BNN Shakti का नया संस्करण ', 'A newer version of BNN Shakti is available: ') + verTxt(u.version) + ' ' + L('उपलब्ध है', 'is available') +
-      (u.note ? ' — ' + esc(u.note) : ''),
+      ' — ' + L('update करें', 'please update'),
       [{ id: 'updGo', label: inApp ? L('अभी डाउनलोड करें', 'Download now') : L('डाउनलोड करें', 'Download'),
          fn: function () { if (inApp) startDownload(u, sha); else openDlPage(u); } }],
       function () { try { localStorage.setItem(UPD_SKIP_KEY, u.version); } catch (e) {} });
@@ -1147,7 +1147,7 @@
   function fmtISO(iso) { if (!iso) return '—'; var p = String(iso).split('-'); return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : iso; }
   function ageFrom(ds) { var m = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(ds || ''); if (!m) return ''; var b = new Date(+m[3], +m[2] - 1, +m[1]); var n = new Date(); var a = n.getFullYear() - b.getFullYear(); var mm = n.getMonth() - b.getMonth(); if (mm < 0 || (mm === 0 && n.getDate() < b.getDate())) a--; return a; }
   function chainText(ch) { if (ch == null) return '—'; if (Array.isArray(ch)) return ch.join(' · '); if (typeof ch === 'object') { try { return Object.keys(ch).map(function (k) { var v = ch[k]; return Array.isArray(v) ? v.join(' · ') : String(v); }).join(' · '); } catch (e) { return '—'; } } return String(ch); }
-  // पाठ 24 सूत्र 6 (Vas22, 12-11-2026; sir के software से पक्का — ex 16-07-1996 Nagpur: VEN = MAR, JUP#·15 हरा;
+  // पाठ 24 सूत्र 6 (Vas22, 12-11-2026; पक्का — ex 16-07-1996 Nagpur: VEN = MAR, JUP#·15 हरा;
   // RAH = MAR4, JUP#·0 हरा): PLANET तालिका में वक्री मंगल/बुध/गुरु/शुक्र सदस्य 20% से कम (0% तक) हो तब भी हरा।
   // AP में कुर्सी की चाल (परिवर्तन-जोड़ी में साथी ग्रह की जन्म-चाल)। राहु-केतु, दृष्टि-बिंदु और BHAVA तालिका पर नहीं।
   var VAKRI_HARA = { mars: 1, mercury: 1, jupiter: 1, venus: 1 };
@@ -1238,7 +1238,7 @@
     if (lb && lb[k] != null) s += '-' + lb[k];
     return s;
   }
-  // सर के software में LORD / फलदाता (Director) और STAR कॉलम बिना '#' है
+  // LORD / फलदाता (Director) और STAR कॉलम बिना '#' रहते हैं
   function pNoHash(k) { return SHORT[k] || k; }
   function setTabs(id, val) { var el = $(id); if (!el) return; var t = el.querySelectorAll('.tab'); for (var i = 0; i < t.length; i++) { t[i].classList.toggle('on', t[i].dataset.t === val); } }
   function showView(which) {
