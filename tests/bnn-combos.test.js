@@ -76,7 +76,7 @@ describe('BNN Phase 4 — rule examples (कक्षा)', () => {
     expect(seq(combosOf(planets, 'BP').sun.list1579)).not.toContain('mar8')
   })
 
-  it('bhava-row aspects: fixed 30° span — p = 100×(1−d/30), dropped at d ≥ 30° (Gudiya, 2026-10-08)', () => {
+  it('bhava-row aspects: fixed 30° span — p = 100×(1−d/30), dropped at d ≥ 30° (जाँच-कुंडली, 2026-10-08)', () => {
     // Cusps shaped so bhava 2 is 35° wide: [0, 25, 60, 90, …]
     const cusps = [0, 25, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((longitude) => ({ longitude }))
     const rows = (lon) => bhavaCombinations([P('mars', lon)], cusps, 'AP')
