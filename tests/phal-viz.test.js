@@ -7,7 +7,7 @@ import { initEphemeris } from '../src/astro.js'
 import { buildPhalData } from '../src/phal/index.js'
 import { renderReport, renderOnline } from '../src/phal/report.js'
 import { chartLayout, northChart, southChart, southLayout, dashaTimeline, savBars, bavHeatmap, vimshopakaBars, HOUSE_POLYS, RASHI_NUM_AT, GRAHA_AB, sadesatiChart } from '../src/phal/viz.js'
-import { CHARTS as CALIB_CHARTS } from '../scripts/phal-calib/phal-charts.mjs'
+import { CHARTS as CALIB_CHARTS } from './fixtures/phal-charts.mjs'
 
 // राशि-चित्र निजी licence वाले हैं — repo में नहीं (टास्क 05-ख)। CI/साफ़ clone पर
 // folder नहीं होगा, इसलिए सिर्फ़ file-मौजूदगी वाली जाँच वहाँ छूटती है;
