@@ -46,3 +46,7 @@ tests/.zwork/
 # scripts/copy-private-images.mjs से public/rashi/ में आती है.
 public/rashi/
 .deploy/**/rashi/
+docs/Kundli_BNN_Project_Guide.docx
+docs/Kundli_Matching_Project_Guide.docx
+docs/Kundli_Project_Guide.docx
+docs/Panchang.docx
