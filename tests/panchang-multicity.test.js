@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
 import { computePanchang } from '../src/panchang.js'
 import { TITHIS, YOGAS, KARANAS, NAKSHATRAS } from '../src/i18n.js'
-import refs from '../scripts/panchang-calib/drik-panchang.json'
+import refs from './fixtures/panchang-multicity-refs.json'
 
 const TOL = 120
 

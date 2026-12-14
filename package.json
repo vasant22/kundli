@@ -13,7 +13,6 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "panchang:validation": "node scripts/panchang-calib/gen-validation.mjs",
     "sync-assets": "node scripts/copy-private-images.mjs"
   },
   "dependencies": {

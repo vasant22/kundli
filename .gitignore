@@ -16,8 +16,27 @@ public/wasm/
 .DS_Store
 .vite/
 
-# local reference captures (proprietary screenshots of other software) — never commit
+# local working files — never commit
 .openclaw-tmp/
+
+# private working notes, calibration material and manual validation sheets — never commit
+NOTES.md
+docs/bnn-calib-findings.md
+docs/bnn-ai-handover.md
+docs/phal-steps.md
+docs/ank-steps.md
+docs/pcp-research.md
+docs/panchang-final-report.html
+docs/final-report.html
+docs/PANCHANG_FORMULAS.md
+docs/bnn-guide.txt
+docs/panchang-guide.txt
+docs/kundli-guide.txt
+docs/kundli-matching-guide.txt
+tests/*VALIDATION.md
+scripts/calib/
+scripts/*-calib/
+scripts/gen-fixtures.py
 
 # tool artifacts (stray copies some editors drop next to the file)
 tests/.zwork/

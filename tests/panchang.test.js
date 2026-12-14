@@ -1,5 +1,5 @@
 // tests/panchang.test.js — Phase 3: panchang core vs AstroSage fixtures
-// (scripts/panchang-calib/astrosage.json — 63 records).
+// (tests/fixtures/panchang-refs.json — 63 records).
 // Tolerances: element end times within 120 s of the reference (the guide's
 // Phase 9 tolerance); exact matches for indices/numbers/names.
 // Known deliberate divergences (documented in docs/PANCHANG_FORMULAS.md §8):
@@ -8,7 +8,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
 import { computePanchang, MONTH_KEYS } from '../src/panchang.js'
-import fixtures from '../scripts/panchang-calib/astrosage.json'
+import fixtures from './fixtures/panchang-refs.json'
 
 let swe
 

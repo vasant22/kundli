@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
 import { computePanchang } from '../src/panchang.js'
-import fixtures from '../scripts/panchang-calib/astrosage.json'
+import fixtures from './fixtures/panchang-refs.json'
 
 let swe
 
