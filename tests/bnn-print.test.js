@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// tests/bnn-print.test.js — BNN print sheet (user request 2026-10-07).
+// tests/bnn-print.test.js — BNN print sheet (2026-10-07).
 import { describe, expect, it } from 'vitest'
 import { buildPrintSheet } from '../src/bnn/print.js'
 
@@ -72,12 +72,12 @@ describe('BNN print sheet', () => {
     expect(sheet.querySelector('.bp-chart svg')).toBeTruthy()
     expect(sheet.textContent).toContain('AFTER PARIVARDHANAI (AP)')
     expect(sheet.textContent).toContain('PLANET COMBINATION (1-5-7-9) — AP')
-    expect(sheet.textContent).toContain('SUN-97') // the guru catch, printed too
+    expect(sheet.textContent).toContain('SUN-97') // the returned-degree catch, printed too
     expect(sheet.textContent).toContain('B01')
     expect(sheet.textContent).toContain('PLANET — SPECIAL')
     expect(sheet.textContent).toContain('LORDSHIP')
     expect(sheet.textContent).toContain('BHAVA — SPECIAL')
-    // BHAVA first, then PLANET (user 2026-10-07c)
+    // BHAVA first, then PLANET (2026-10-07c)
     expect(sheet.textContent.indexOf('BHAVA COMBINATION')).toBeLessThan(sheet.textContent.indexOf('PLANET COMBINATION'))
     // colorful combo cells like the web page
     expect(sheet.querySelectorAll('td.ent-blue').length).toBeGreaterThan(0)

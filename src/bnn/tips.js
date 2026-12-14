@@ -1,4 +1,4 @@
-// tips.js — hover helpers for the /bnn/ page (user 2026-10-19):
+// tips.js — hover helpers for the /bnn/ page (2026-10-19):
 //   • chart planet → coloured arrows to the houses it gives + ring on its own house
 //   • planet popup → "STAR - house - LORDSHIP houses" (SPECIAL table values)
 //   • bhava row (B01…B12) → pill with that bhava's lord + its sits → gives

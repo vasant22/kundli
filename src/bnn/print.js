@@ -1,7 +1,7 @@
-// print.js — BNN print sheet (user request 2026-10-07).
+// print.js — BNN print sheet (2026-10-07).
 // Builds a hidden A4 sheet; the on-screen page stays as-is and @media print
 // shows ONLY this sheet. Own design (saffron/cream, our page's tables and
-// naming) — deliberately not a copy of any other software's output.
+// naming) — own layout.
 // Page 1: header (Ganesh left · Hari Om / name / mantra / contact · Saraswati
 // right) + basic details + chart. Page 2: combination + SPECIAL tables.
 // Page 3: PRSSS / BRSSS + dhasa/bhukthi/andhiram. Footer on every page.
@@ -123,7 +123,7 @@ export function buildPrintSheet(values) {
   sheet.append(p1)
 
   // ---------------- page 2 — combination + SPECIAL tables ----------------
-  // Order (user 2026-10-07c): BHAVA first, then PLANET — and colorful like the
+  // Order (2026-10-07c): BHAVA first, then PLANET — and colorful like the
   // web page (blue = first entry, green ≥20 %, orange <20 %, Saturn always
   // green, pink = progression).
   const p2 = el('section', 'bp-page')

@@ -1,7 +1,6 @@
 // tests/bnn-transit.test.js — BNN transit ring (Phase 7).
-// References: 01-10-2026 ≈12:16 IST (guide भाग 5) and the traditional format's outer
-// face at 07-10-2026 04:40:03 IST (user screenshot). Calibration: planets &
-// ascendant at UT + ΔT (+0.5 s); ring numbers round to the arcminute.
+// Expected: 01-10-2026 ≈12:16 IST (भाग 5) and 07-10-2026 04:40:03 IST cases.
+// Planets & ascendant at UT + ΔT (+0.5 s); ring numbers round to the arcminute.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
 import { computeTransitSnapshot } from '../src/bnn/transit.js'
@@ -23,7 +22,7 @@ beforeAll(async () => {
 }, 30000)
 
 describe('BNN Phase 7 — transit snapshot', () => {
-  it('01-10-2026 ≈12:16 IST matches guide भाग 5 (≤1′ per value)', () => {
+  it('01-10-2026 ≈12:16 IST matches भाग 5 (≤1′ per value)', () => {
     const t = computeTransitSnapshot(swe, { year: 2026, month: 10, day: 1, hour: 6, minute: 46, second: 0 }, PLACE)
     const by = byKey(t)
     // Exact display matches (rounded arcminutes, truncation-free)
@@ -44,7 +43,7 @@ describe('BNN Phase 7 — transit snapshot', () => {
     expect(t.ascendant.rashi).toBe(8) // Sagittarius (5°46′ ≈ a minute before 12:16)
   })
 
-  it('07-10-2026 04:40:03 IST matches the outer-face screenshot (≤1′ per value)', () => {
+  it('07-10-2026 04:40:03 IST matches the expected values (≤1′ per value)', () => {
     // 04:40:03 IST = 2026-10-06 23:10:03 UT
     const t = computeTransitSnapshot(swe, { year: 2026, month: 10, day: 6, hour: 23, minute: 10, second: 3 }, PLACE)
     const by = byKey(t)

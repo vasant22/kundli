@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// tests/bnn-allchart.test.js — "All Chart" PNG export sheet (user request 2026-10-07).
+// tests/bnn-allchart.test.js — "All Chart" PNG export sheet (2026-10-07).
 import { describe, expect, it } from 'vitest'
 import { buildAllChartSvg } from '../src/bnn/allchart.js'
 
@@ -91,7 +91,7 @@ describe('All Chart export sheet', () => {
     expect(svg.textContent).toContain('PLANET — PRSSS — AP')
   })
 
-  it('combo tables enlarged — right-hand space used, bigger font/rows (user 2026-10-07e)', () => {
+  it('combo tables enlarged — right-hand space used, bigger font/rows (2026-10-07e)', () => {
     const svg = buildAllChartSvg(VALUES)
     const cells = Array.from(svg.querySelectorAll('rect')).filter((r) => r.getAttribute('stroke') === '#cbb98d')
     const maxRight = Math.max(...cells.map((r) => Number(r.getAttribute('x')) + Number(r.getAttribute('width'))))

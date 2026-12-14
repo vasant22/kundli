@@ -1,23 +1,22 @@
 // tests/bnn-kp.test.js — BNN kp.js: ayanamsa + bhava chalit (Phase 2).
 // Uses the REAL Swiss Ephemeris WASM in Node (like tests/astro.test.js).
 //
-// Reference chart (docs/bnn-guide.txt भाग 5): 22-01-1980, 20:30, Betul.
-// Exact inputs confirmed from the traditional format's own screenshots (2026-10-07
-// user message; ref no 58): lat 21.4833, lon 78.25, 20:30:00 IST. Its cusps
-// correspond to UT + ΔT — see BNN_SETTINGS.housesAtDeltaT; with that every
-// reference value matches within ~0.9′ (values are whole-arcminute rounded).
+// Test chart (भाग 5): 22-01-1980, 20:30, Betul.
+// Exact inputs (2026-10-07; ref no 58): lat 21.4833, lon 78.25, 20:30:00 IST.
+// The cusps correspond to UT + ΔT — see BNN_SETTINGS.housesAtDeltaT; with that
+// every expected value matches within ~0.9′ (values are whole-arcminute rounded).
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
 import { BNN_SETTINGS, computeBhavaChalit, findExchanges, tithiIndexOf, yogaIndexOf } from '../src/bnn/kp.js'
 import { cuspText, planetText } from '../src/bnn/render.js'
 
 const BIRTH = {
-  // Exact inputs from the traditional format (user screenshots, 2026-10-07):
+  // Exact inputs (2026-10-07):
   utc: { year: 1980, month: 1, day: 22, hour: 15, minute: 0, second: 0 }, // 20:30:00 IST
-  place: { latitude: 21.4833, longitude: 78.25 }, // Betul per the traditional format
+  place: { latitude: 21.4833, longitude: 78.25 }, // Betul
 }
 
-// Absolute longitudes from the guide's reference values.
+// Absolute longitudes from the expected values.
 const REF_CUSPS = [
   132.88333, 160.9, 191.51667, 222.86667, 253.6, 283.63333,
   312.88333, 340.9, 11.51667, 42.86667, 73.6, 103.63333,
@@ -36,7 +35,7 @@ beforeAll(async () => {
 }, 30000)
 
 describe('BNN Phase 2 — ayanamsa + bhava chalit', () => {
-  it('uses the reference-matched ayanamsa (mode 44 ≈ 23°35.1′ at 1980)', () => {
+  it('uses the fixed ayanamsa (mode 44 ≈ 23°35.1′ at 1980)', () => {
     const k = computeBhavaChalit(swe, BIRTH.utc, BIRTH.place)
     expect(BNN_SETTINGS.ayanamsaMode).toBe(44)
     expect(Math.abs(k.ayanamsa - 23.585)).toBeLessThan(0.002) // 23°35.10′ ± 0.1′
@@ -65,7 +64,7 @@ describe('BNN Phase 2 — ayanamsa + bhava chalit', () => {
     expect(rahu.retro).toBe(true) // राहु सदैव वक्री
   })
 
-  it('matches the old face’s displayed arcminutes exactly (truncated)', () => {
+  it('matches the expected displayed arcminutes exactly (truncated)', () => {
     const k = computeBhavaChalit(swe, BIRTH.utc, BIRTH.place)
     expect(k.cusps.map((c) => cuspText(c)).slice(0, 6)).toEqual([
       '01 12.53', '02 10.54', '03 11.31', '04 12.52', '05 13.36', '06 13.38',
@@ -90,7 +89,7 @@ describe('BNN Phase 2 — ayanamsa + bhava chalit', () => {
     expect(sun.bhava).toBe(5) // Cap 8°10′ → cusp5..cusp6
   })
 
-  it('computes tithi, yoga and the exchange pair (guide checks)', () => {
+  it('computes tithi, yoga and the exchange pair (rule checks)', () => {
     const k = computeBhavaChalit(swe, BIRTH.utc, BIRTH.place)
     expect(k.tithiIndex).toBe(6) // शुक्ल षष्ठी
     expect(k.yogaIndex).toBe(20) // शिव योग

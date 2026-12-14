@@ -1,4 +1,4 @@
-// special.js — SPECIAL tables (Phase 5, guide R13) + table colours (R17).
+// special.js — SPECIAL tables (Phase 5, R13) + table colours (R17).
 //
 // R13: per bhava, the Director = a planet sitting in the bhava that also sits
 // in the bhava's sign (or in a sign owned by the same lord); if several, the
@@ -9,7 +9,7 @@
 // bhava; if empty, the bhava's lord).
 // R17: first entry blue; ≥20% green; <20% orange; Saturn always green when
 // not first. (Astronomy column colour is a renderer concern.)
-// Verified against the guide's AP expectations — scripts/bnn-calib/special-check.mjs
+// Checked against the expected AP values (see the SPECIAL test files).
 import { RASHI_LORDS } from '../astro.js'
 import { bhavaIndexOf, seatPositions } from './combos.js'
 import { computePrsss } from './prsss.js'
@@ -72,9 +72,9 @@ export function specialTables(planets, cusps, mode = 'AP') {
     inStarOf[b] = planets.filter((p) => aSet.includes(starLordOf(p.longitude))).map((p) => p.key)
   }
 
-  // Bhava side of the SPECIAL tab (guru's software layout — user 2026-10-07):
+  // Bhava side of the SPECIAL tab (fixed layout, 2026-10-07):
   // LORD = the bhava's rashi lord; PLANETS(A) = planets sitting in the bhava
-  // (nearest the cusp first — the order the reference screenshots show).
+  // (nearest the cusp first).
   const lords = {}
   const inBhava = {}
   for (let b = 1; b <= 12; b++) {
@@ -93,7 +93,7 @@ export function specialTables(planets, cusps, mode = 'AP') {
 const VAKRI_HARA = new Set(['mars', 'mercury', 'jupiter', 'venus'])
 export function entryColour(percent, isFirst, planetKey, seatRetro = false) {
   if (isFirst) return 'blue'
-  if (planetKey === 'saturn') return 'green' // guru's rule — SAT always acts
+  if (planetKey === 'saturn') return 'green' // R17 — SAT always acts
   if (seatRetro && VAKRI_HARA.has(planetKey)) return 'green'
   return percent >= 20 ? 'green' : 'orange'
 }

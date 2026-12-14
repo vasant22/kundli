@@ -1,5 +1,5 @@
 // tests/bnn-dasha.test.js — BNN Vimshottari Dhasa/Bhukthi/Andhiram (Phase 6).
-// Reference: docs/bnn-guide.txt भाग 5 (software dates, user 2026-10-07).
+// Expected: भाग 5 (test dates, 2026-10-07).
 // Calibration note: the dasha uses the Moon at UT + ΔT (like the cusps) —
 // this is what reproduces 23-12-1985 exactly (see dasha.js).
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -20,7 +20,7 @@ beforeAll(async () => {
 }, 30000)
 
 describe('BNN Phase 6 — dasha / bhukthi / andhiram', () => {
-  it('balance + the nine mahadasha end dates + ages (reference भाग 5)', () => {
+  it('balance + the nine mahadasha end dates + ages (भाग 5)', () => {
     const tree = computeDashaTree(swe, k.jd, BIRTH, { now: NOW })
     expect(tree.lord).toBe('saturn')
     expect(tree.balance).toEqual({ y: 5, m: 11, d: 1 })
@@ -36,7 +36,7 @@ describe('BNN Phase 6 — dasha / bhukthi / andhiram', () => {
     expect(tree.mahadashas[8].age).toEqual({ y: 106, m: 11, d: 1 })
   })
 
-  it('the VEN bhukthi list matches the reference exactly (last = maha end)', () => {
+  it('the VEN bhukthi list matches the expected list exactly (last = maha end)', () => {
     const tree = computeDashaTree(swe, k.jd, BIRTH, { now: NOW })
     expect(tree.running.mahaIndex).toBe(3) // VEN dhasa
     const bh = tree.running.bhukthis
@@ -49,7 +49,7 @@ describe('BNN Phase 6 — dasha / bhukthi / andhiram', () => {
     ])
   })
 
-  it('the VEN-MER andhiram list (last = bhukthi end; readable reference rows match)', () => {
+  it('the VEN-MER andhiram list (last = bhukthi end; readable expected rows match)', () => {
     const tree = computeDashaTree(swe, k.jd, BIRTH, { now: NOW })
     expect(tree.running.bhukthiIndex).toBe(7) // MER bhukthi
     const an = tree.running.andhirams
@@ -112,7 +112,7 @@ describe('BNN Phase 6 — dasha / bhukthi / andhiram', () => {
   it('the first (partial) mahadasha: blank lead rows + remaining-part bhukthis', () => {
     const tree = computeDashaTree(swe, k.jd, BIRTH, { now: NOW })
     const rows = bhukthiList(tree.mahadashas[0], BIRTH)
-    // sample-PDF structure (user 2026-10-07): elapsed bhukthis = empty rows
+    // print structure (2026-10-07): elapsed bhukthis = empty rows
     expect(rows.map((r) => (r.blank ? '—' : r.lord))).toEqual(['—', '—', '—', '—', '—', '—', 'mars', 'rahu', 'jupiter'])
     expect(rows[6].endISO).toBe('1980-08-01')
     expect(rows[7].endISO).toBe('1983-06-10')

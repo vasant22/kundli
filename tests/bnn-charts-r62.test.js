@@ -1,4 +1,4 @@
-// tests/bnn-sir-charts.test.js — राउंड 62 (Claude, 30-10-2026): सर के software के 11 चार्ट, 99 ग्रह-पंक्तियाँ (क्रम सहित)।
+// tests/bnn-charts-r62.test.js — राउंड 62 (30-10-2026): 11 जाँच-चार्ट, 99 ग्रह-पंक्तियाँ (क्रम सहित)।
 // KNOWN = अभी न सुलझे अंतर (aspect का क्रम; चार्ट B बुध#/MAR4; दीपक शनि-केतु ≈32°) — इन्हें छोड़कर बाक़ी सब हूबहू मिलनी चाहिए।
 import { expect, it } from 'vitest'
 import { planetCombinations } from '../src/bnn/combos.js'
@@ -30,14 +30,14 @@ deepak:['AP',[P('saturn','meen','20.38',true),P('moon','mesh','13.50'),P('ketu',
 basant:['AP',[P('moon','meen','12.30'),P('venus','kumbh','14.18'),P('ketu','kumbh','07.10'),P('mercury','makar','08.59'),P('sun','makar','08.09'),P('rahu','simha','07.10'),P('jupiter','simha','15.30',true),P('mars','simha','21.30',true),P('saturn','kanya','03.12',true)],
  {jupiter:'Ven Rah',sun:'Sat Ket',moon:'Mar8 Rah',mars:'Jup Ven Rah',mercury:'Mar Jup Ven Rah',venus:'Jup Mar Mer Sat3 Moo',saturn:'Sun Ket',rahu:'Moo',ketu:'Sat Sun'}]}
 const KNOWN = new Set(['B sun', 'B mercury', 'B rahu', 'C moon', 'a rahu', 'deepak saturn', 'deepak ketu'])
-it('सर के software की 99 पंक्तियाँ (KNOWN छोड़कर) हूबहू', () => {
+it('99 पंक्तियाँ (KNOWN छोड़कर) हूबहू', () => {
   let ok = 0
-  for (const [nm, [mode, pl, sir]] of Object.entries(C)) {
+  for (const [nm, [mode, pl, exp]] of Object.entries(C)) {
     const r = planetCombinations(pl, mode)
-    for (const k of Object.keys(sir)) {
+    for (const k of Object.keys(exp)) {
       if (KNOWN.has(nm + ' ' + k)) continue
       const got = r[k].list1579.map((e) => (e.type === 'aspect' ? e.label : e.key)).join(' ')
-      expect(nm + ' ' + k + ': ' + got).toBe(nm + ' ' + k + ': ' + cv(sir[k]))
+      expect(nm + ' ' + k + ': ' + got).toBe(nm + ' ' + k + ': ' + cv(exp[k]))
       ok++
     }
   }

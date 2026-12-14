@@ -4,9 +4,9 @@
 // The BNN maths live in the sibling modules:
 //   kp.js (Ph 2) · prsss.js (Ph 3) · combos.js (Ph 4) · percent.js +
 //   special.js (Ph 5) · dasha.js (Ph 6) · transit.js (Ph 7) · render.js (2b) ·
-//   pcp.js + pcp-ui.js (Ph 7b — Special Transit / legacy PCP).
+//   pcp.js + pcp-ui.js (Ph 7b — Special Transit).
 // On submit: KP New bhava chalit → the Lagna chart with the north/south toggle.
-// Spec: docs/bnn-guide.txt.
+// Spec: BNN rule notes.
 import '../style.css'
 import { t, getLang, setLang, months, NAKSHATRAS, TITHIS, YOGAS } from '../i18n.js'
 import { searchPlace } from '../geocode.js'
@@ -302,7 +302,7 @@ function resolveCoordinates(values) {
 
 // The birth hour is typed in 24-hour form (e.g. 20); under the box we show the
 // same time in the easy 12-hour form — "(8 pm)" — as it is typed
-// (user request 2026-10-10).
+// (2026-10-10).
 function updateHourNote() {
   const raw = hourInput.value.trim()
   const h = raw === '' ? NaN : Number(raw)
@@ -412,7 +412,7 @@ function buildBnnMeta(values) {
   const pad = (n) => String(n).padStart(2, '0')
   const gender = values.gender ? ` ${values.gender.toUpperCase()}` : ''
 
-  // Running dhasa / bhukthi lines (Phase 6 — same as the old face's centre).
+  // Running dhasa / bhukthi lines (Phase 6 — the chart's centre).
   let dashaText = ''
   let bhuktiText = ''
   const d = values.bnnDasha
@@ -481,7 +481,7 @@ function showReport(values, scroll) {
   tablesBox.className = 'bnn-tables'
 
   // Transit time controls (Phase 7) — default "now", computed in the chart's
-  // time zone for the chart's place (the old face's transit location).
+  // time zone for the chart's place (transit location).
   const transitRow = document.createElement('div')
   transitRow.className = 'bnn-transit-row'
   const transitLabel = document.createElement('span')
@@ -518,7 +518,7 @@ function showReport(values, scroll) {
     applyTransitInput()
   })
 
-  // Actions live at the BOTTOM of the page (user request 2026-10-07b):
+  // Actions live at the BOTTOM of the page (2026-10-07b):
   // 🖨️ print/PDF (src/bnn/print.js) + 📄 All Chart PNG (src/bnn/allchart.js).
   const actionsRow = document.createElement('div')
   actionsRow.className = 'bnn-actions-row'
@@ -585,7 +585,7 @@ function showReport(values, scroll) {
     ]
     tipData()
     if (values.bnnDasha) sections.push(buildDashaTables(values.bnnDasha))
-    // Special Transit (legacy PCP) — bottom of the page, per user request.
+    // Special Transit — bottom of the page.
     sections.push(buildSpecialTransitSection(values, { getSwe: () => sweRef }))
     tablesBox.replaceChildren(...sections)
     if (pairs.length > 0) {
@@ -646,7 +646,7 @@ langToggle.addEventListener('click', () => {
   applyLanguage()
 })
 
-// जन्म-घंटा बदलते ही 12-घंटे वाला संकेत ताज़ा हो जाए (user 2026-10-10)
+// जन्म-घंटा बदलते ही 12-घंटे वाला संकेत ताज़ा हो जाए (2026-10-10)
 hourInput.addEventListener('input', updateHourNote)
 
 function setNote(key) {
@@ -886,7 +886,7 @@ async function submitForm() {
     values.bnnTransit = computeTransitSnapshot(swe, wallTimeToUtc({ ...nowW, second: 0 }, values.bnnZone).utc, coords)
     values.bnnMeta = buildBnnMeta(values)
     values.bnnStyle = 'south'
-    values.bnnMode = values.bnnMeta.ageY >= 30 ? 'AP' : 'BP' // guide: default AP when 30+
+    values.bnnMode = values.bnnMeta.ageY >= 30 ? 'AP' : 'BP' // default AP when 30+
     if (lastValues === values) showReport(values, true)
   } catch (err) {
     console.error('BNN calculation failed:', err)

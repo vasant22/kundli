@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-// tests/bnn-app-vakri-hara.test.js — Claude, 12-11-2026 (पाठ 24 सूत्र 6; Vas22 के कहने पर, AutoClaw की जगह)
+// tests/bnn-app-vakri-hara.test.js — 12-11-2026 (पाठ 24 सूत्र 6)
 // PLANET तालिका: वक्री मंगल/बुध/गुरु/शुक्र सदस्य 20% से कम (0% तक) हो तब भी हरा (ceg); पहला सदा नीला;
 // शनि पहले जैसा सदा हरा; राहु-केतु और दृष्टि-बिंदु पर नियम नहीं; AP में कुर्सी की चाल; BHAVA तालिका अपरिवर्तित।
-// sir के software से प्रमाण: ex, 16-07-1996 19:00 Nagpur — VEN = MAR·70, JUP#·15 (हरा); RAH = MAR4·39, JUP#·0 (हरा)।
+// उदाहरण: 16-07-1996 19:00 Nagpur — VEN = MAR·70, JUP#·15 (हरा); RAH = MAR4·39, JUP#·0 (हरा)।
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

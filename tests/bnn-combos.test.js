@@ -1,10 +1,9 @@
 // tests/bnn-combos.test.js — BNN combination engine (Phase 4, rules R1–R7).
-// Part 1: the guide's worked rule examples (pure, no ephemeris).
-// Part 2: the reference chart — AP vs guide भाग 5; BP vs the traditional format's
-// screenshots (user, 2026-10-07). The guru's parivartana "returned degree"
-// catch (user, 2026-10-07) is implemented: SUN-97 shows in SAT's AP row and
-// MER's BP row. Still open (report-only): the traditional format's extra mixed-seat
-// cells VEN-37 / RAH-15 / SAT10-18 in MER's BP row.
+// Part 1: worked rule examples (pure, no ephemeris).
+// Part 2: the test chart — AP vs the rule notes; BP vs the expected tables
+// (2026-10-07). The parivartana "returned degree" catch (2026-10-07) is
+// implemented: SUN-97 shows in SAT's AP row and MER's BP row. Still open
+// (report-only): extra mixed-seat cells VEN-37 / RAH-15 / SAT10-18 in MER's BP row.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
 import { computeBhavaChalit } from '../src/bnn/kp.js'
@@ -20,13 +19,13 @@ const P = (key, lon, retro = false) => ({
 const seq = (list) => list.map((e) => (e.type === 'planet' ? e.key : e.label.toLowerCase()))
 const combosOf = (planets, mode, opts) => planetCombinations(planets, mode, opts)
 
-describe('BNN Phase 4 — rule examples (guide कक्षा)', () => {
+describe('BNN Phase 4 — rule examples (कक्षा)', () => {
   it('(a) direct Jupiter Aries 12° → SUN, MOO, RAH, SAT, VEN', () => {
     const planets = [
       P('sun', 135), P('moon', 268), P('mars', 290), P('mercury', 122), P('jupiter', 12),
       P('venus', 156), P('saturn', 214), P('rahu', 272), P('ketu', 92),
     ]
-    // The guide lists the planet members; verified aspect entries (R5) may be
+    // The rule notes list the planet members; verified aspect entries (R5) may be
     // added silently by the engine, so compare the planet members here.
     const planetsOnly = (list) => list.filter((e) => e.type === 'planet').map((e) => e.key)
     expect(planetsOnly(combosOf(planets, 'BP').jupiter.list1579)).toEqual(['sun', 'moon', 'rahu', 'saturn', 'venus'])
@@ -61,7 +60,7 @@ describe('BNN Phase 4 — rule examples (guide कक्षा)', () => {
     expect(ap.sun.lon).toBe(10) // not in the pair — untouched
   })
 
-  it('aspect influence window (R5): included ≤30° ahead / ≤1° behind the point (राउंड 62: सर के चार्ट x, y)', () => {
+  it('aspect influence window (R5): included ≤30° ahead / ≤1° behind the point (राउंड 62: जाँच-चार्ट)', () => {
     // Mars retro at Leo 21.5° → MAR8 point at Pisces 21.5° (351.5°).
     const planets = [
       P('mars', 141.5, true),
@@ -108,7 +107,7 @@ const AP_PLANETS = {
   mars: ['jupiter', 'venus', 'rahu'],
   mercury: ['mars', 'jupiter', 'venus', 'rahu'],
   venus: ['jupiter', 'mars', 'mercury', 'sat3', 'moon'],
-  saturn: ['sun', 'ketu'], // SUN-97 = the guru catch (user 2026-10-07)
+  saturn: ['sun', 'ketu'], // SUN-97 = the returned-degree catch (2026-10-07)
   rahu: ['moon'],
   ketu: ['saturn', 'sun'],
 }
@@ -131,7 +130,7 @@ const BP_PLANETS = {
   sun: ['mercury', 'ketu'],
   moon: ['mar8', 'rahu'],
   mars: ['jupiter', 'venus', 'rahu'],
-  mercury: ['sun', 'ketu'], // SUN-97 = the guru catch (same as AP SAT row)
+  mercury: ['sun', 'ketu'], // SUN-97 = the returned-degree catch (same as AP SAT row)
   venus: ['jupiter', 'mars', 'saturn', 'moon'],
   saturn: ['mars', 'jupiter', 'venus', 'rahu'],
   rahu: ['moon'],
@@ -155,9 +154,9 @@ const BP_ASTRO = {
   jupiter: 'rahu', sun: 'mercury', moon: 'rahu', mars: 'jupiter', mercury: 'ketu',
   venus: 'moon', saturn: 'mars', rahu: 'moon', ketu: 'mercury',
 }
-// 159-column (drops 7th-zone members) — verified from the user's screenshots
-// (2026-10-07, later message). Mercury: the readable core [SUN-97, KET-8]; the
-// extra SAT10-18 / RAH-15 cells remain report-only (see NOTES.md).
+// 159-column (drops 7th-zone members) — checked on the test charts
+// (2026-10-07). Mercury: the core [SUN-97, KET-8]; the
+// extra SAT10-18 / RAH-15 cells remain report-only.
 const BP_PLANETS_159 = {
   jupiter: ['rahu'],
   mars: ['jupiter', 'rahu'],
@@ -175,8 +174,8 @@ beforeAll(async () => {
   swe = await initEphemeris()
 }, 30000)
 
-describe('BNN Phase 4 — reference chart (AP = guide, BP = software)', () => {
-  it('AP planet combinations match the guide', () => {
+describe('BNN Phase 4 — test chart (AP = rule notes, BP = expected tables)', () => {
+  it('AP planet combinations match the rule notes', () => {
     const k = computeBhavaChalit(swe, BIRTH.utc, BIRTH.place)
     const pc = combosOf(k.planets, 'AP', { cusps: k.cusps })
     for (const [key, want] of Object.entries(AP_PLANETS)) {
@@ -188,7 +187,7 @@ describe('BNN Phase 4 — reference chart (AP = guide, BP = software)', () => {
     expect(Math.abs(pct(pc.moon.list1579, 'rahu') - 19)).toBeLessThan(2.5)
   })
 
-  it('AP bhava rows (1-5-7-9) match the guide', () => {
+  it('AP bhava rows (1-5-7-9) match the rule notes', () => {
     const k = computeBhavaChalit(swe, BIRTH.utc, BIRTH.place)
     const bc = bhavaCombinations(k.planets, k.cusps, 'AP')
     for (let n = 1; n <= 12; n++) {
@@ -196,19 +195,19 @@ describe('BNN Phase 4 — reference chart (AP = guide, BP = software)', () => {
     }
   })
 
-  it('AP bhava-row aspect percentages match the guide (fixed 30° span)', () => {
+  it('AP bhava-row aspect percentages match the rule notes (fixed 30° span)', () => {
     const k = computeBhavaChalit(swe, BIRTH.utc, BIRTH.place)
     const bc = bhavaCombinations(k.planets, k.cusps, 'AP')
     const asp = (n, label) => bc[n].list1579.find((e) => e.type === 'aspect' && e.label === label)
     expect(Math.round(asp(4, 'MAR4').percent)).toBe(71)
     expect(Math.round(asp(8, 'MAR8').percent)).toBe(65)
-    // SAT3-13 / SAT10-6 were the guide's open "does not fit yet" items — the
-    // fixed span (Gudiya check, 2026-10-08) reproduces them exactly.
+    // SAT3-13 / SAT10-6 were open "does not fit yet" items — the
+    // fixed span (2026-10-08) reproduces them exactly.
     expect(Math.round(asp(7, 'SAT3').percent)).toBe(13)
     expect(Math.round(asp(2, 'SAT10').percent)).toBe(6)
   })
 
-  it('BP planet combinations match the software screenshots', () => {
+  it('BP planet combinations match the expected tables', () => {
     const k = computeBhavaChalit(swe, BIRTH.utc, BIRTH.place)
     const pc = combosOf(k.planets, 'BP', { cusps: k.cusps })
     for (const [key, want] of Object.entries(BP_PLANETS)) {
@@ -219,7 +218,7 @@ describe('BNN Phase 4 — reference chart (AP = guide, BP = software)', () => {
     }
   })
 
-  it('guru returned-degree catch: SUN-97 in SAT (AP) and MER (BP), first in row', () => {
+  it('returned-degree catch: SUN-97 in SAT (AP) and MER (BP), first in row', () => {
     const k = computeBhavaChalit(swe, BIRTH.utc, BIRTH.place)
     for (const [mode, key] of [['AP', 'saturn'], ['BP', 'mercury']]) {
       const pc = combosOf(k.planets, mode, { cusps: k.cusps })
@@ -232,7 +231,7 @@ describe('BNN Phase 4 — reference chart (AP = guide, BP = software)', () => {
     }
   })
 
-  it('BP bhava rows (1-5-9) match the software screenshots', () => {
+  it('BP bhava rows (1-5-9) match the expected tables', () => {
     const k = computeBhavaChalit(swe, BIRTH.utc, BIRTH.place)
     const bc = bhavaCombinations(k.planets, k.cusps, 'BP')
     for (let n = 1; n <= 12; n++) {
@@ -240,7 +239,7 @@ describe('BNN Phase 4 — reference chart (AP = guide, BP = software)', () => {
     }
   })
 
-  it('Astronomy column (R7) matches the software screenshots (BP)', () => {
+  it('Astronomy column (R7) matches the expected tables (BP)', () => {
     const k = computeBhavaChalit(swe, BIRTH.utc, BIRTH.place)
     const astro = astronomyPartners(k.planets, 'BP')
     for (const [key, want] of Object.entries(BP_ASTRO)) {

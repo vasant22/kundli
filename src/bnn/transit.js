@@ -1,18 +1,18 @@
 // transit.js — transit ring + PCP special-transit windows (Project BNN — Phase 7).
 //
-// Guide R15: transit planets grouped by sign with degree.minute (+ '#' for
+// R15: transit planets grouped by sign with degree.minute (+ '#' for
 // retrograde), and the transit ascendant for a selectable date-time & place.
 //
-// Calibration (2026-10-07, findings §8): the traditional format computes the transit
-// like its natal chart — planets and the Placidus ascendant at UT + ΔT (+0.5 s
+// Test notes (2026-10-07): the transit chart is computed like the natal one —
+// planets and the Placidus ascendant at UT + ΔT (+0.5 s
 // fine-tune) — but the OUTER transit numbers are ROUNDED to the arcminute
-// (verified: its "ASC 28.01" at 07-10-2026 04:40:03 IST = our 28°00.9′; the
+// (checked: "ASC 28.01" at 07-10-2026 04:40:03 IST = 28°00.9′; the
 // inner chart text truncates instead — two different code paths).
-// References: 01-10-2026 ≈12:16 IST snapshot (guide भाग 5) + the outer-face
-// screenshot at 07-10-2026 04:40:03 (user). Check: scripts/bnn-calib/transit-check.mjs
+// Expectations: 01-10-2026 ≈12:16 IST snapshot and the 07-10-2026 04:40:03
+// case — locked by tests/bnn-transit.test.js.
 //
-// Guide R18: PCP — Phase 7b (stub below).
-// Spec: docs/bnn-guide.txt → Phase 7 / 7b.
+// R18: PCP — Phase 7b (stub below).
+// Spec: Phase 7 / 7b rule notes.
 import { describeLongitude } from '../astro.js'
 import { setBnnAyanamsa } from './kp.js'
 
@@ -58,7 +58,7 @@ export function computeTransitSnapshot(swe, whenUtc, place) {
 
 /** PCP Start/End windows for one natal planet + set. */
 export function computePcpWindows(_ctx, _planetKey, _set, _fromUtc, _toUtc) {
-  throw new Error('BNN transit.js: not implemented yet (Phase 7b — docs/bnn-guide.txt)')
+  throw new Error('BNN transit.js: not implemented yet (Phase 7b)')
 }
 
 // राउंड 61 — गोचर की विशेष दृष्टि (नियम-पुस्तिका अध्याय-32 नियम 39):

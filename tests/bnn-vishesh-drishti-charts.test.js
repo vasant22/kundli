@@ -1,7 +1,7 @@
-// tests/bnn-vishesh-drishti-sir.test.js — राउंड 62 (Claude, 30-10-2026)
-// सर के software के 5 चार्टों से विशेष दृष्टि (SAT3/SAT10/MAR4/MAR8) का मिलान।
+// tests/bnn-vishesh-drishti-charts.test.js — राउंड 62 (30-10-2026)
+// 5 जाँच-चार्टों से विशेष दृष्टि (SAT3/SAT10/MAR4/MAR8) का मिलान।
 // स्रोत: नियम-पुस्तिका चित्र अध्याय-10-चित्र-2, 24-चित्र-32, 27-चित्र-18, 28-चित्र-26/43,
-// और दीपक (13-11-1997 19:45 बोईसर, AP) — MyAIHub/agents/autoclaw/reports/2026-10-30-*.
+// और दीपक (13-11-1997 19:45 बोईसर, AP)।
 // नियम: दृष्टि-बिंदु पाने वाले ग्रह के *अपने पहले* 30° क्षेत्र में, पाने वाले की दिशा से।
 import { describe, expect, it } from 'vitest'
 import { planetCombinations } from '../src/bnn/combos.js'
@@ -19,7 +19,7 @@ const check = (planets, mode, expected) => {
   for (const k of ALL) expect([k, asp(r[k].list1579)]).toEqual([k, (expected[k] || []).slice().sort()])
 }
 
-describe('सर के software से मिलान — विशेष दृष्टि', () => {
+describe('जाँच-चार्टों का मिलान — विशेष दृष्टि', () => {
   it('चार्ट A (अध्याय-10): केवल MOO में SAT3; वक्री केतु में नहीं', () => {
     check([
       P('venus', 'mithun', '00.35'), P('mercury', 'mithun', '25.57'), P('sun', 'kark', '12.32'),
@@ -58,13 +58,13 @@ describe('सर के software से मिलान — विशेष द�
     expect(order).toEqual(['SAT3', 'mercury', 'MAR4', 'sun', 'ketu'])
     expect(asp(r.sun.list1579)).toEqual([]) // SAT3/MAR4 सूर्य के 5वें क्षेत्र में — नहीं गिने
   })
-  it('बसंत (22-01-1980 20:30 बैतूल, AP, शनि-बुध परिवर्तन): सर जैसा — MOO MAR8, VEN SAT3', () => {
+  it('बसंत (22-01-1980 20:30 बैतूल, AP, शनि-बुध परिवर्तन): अपेक्षा जैसा — MOO MAR8, VEN SAT3', () => {
     check([
       P('moon', 'meen', '12.30'), P('venus', 'kumbh', '14.18'), P('ketu', 'kumbh', '07.10'),
       P('mercury', 'makar', '08.59'), P('sun', 'makar', '08.09'), P('rahu', 'simha', '07.10'),
       P('jupiter', 'simha', '15.30', true), P('mars', 'simha', '21.30', true), P('saturn', 'kanya', '03.12', true),
     ], 'AP', { moon: ['MAR8'], venus: ['SAT3'] })
   })
-  // ज्ञात अपवाद (सर से पूछना बाक़ी): चार्ट B (अध्याय-24) — बुध# तुला 11.56 को MAR4 (तुला 10.41) नहीं मिलता।
+  // ज्ञात अपवाद (प्रश्न खुला): चार्ट B (अध्याय-24) — बुध# तुला 11.56 को MAR4 (तुला 10.41) नहीं मिलता।
   it.todo('चार्ट B: बुध# / MAR4 अपवाद')
 })

@@ -1,14 +1,14 @@
 // prsss.js — PRSSS / BRSSS sub-lord chains (Phase 3 — implemented).
 //
-// Guide R10: five levels — rashi lord, star lord, sub, sub-sub, sub-sub-sub —
+// R10: five levels — rashi lord, star lord, sub, sub-sub, sub-sub-sub —
 // by Vimshottari proportions (Ke 7, Ve 20, Su 6, Mo 10, Ma 7, Ra 18, Ju 16,
 // Sa 19, Me 17 / 120), each level dividing the CURRENT span and starting
 // from its own lord. PRSSS uses a planet's own natal longitude (both BP/AP);
 // BRSSS uses the bhava cusp's longitude — same maths, different input.
 // Use exact fractions throughout (no rounding of intermediate values).
 //
-// Spec: docs/bnn-guide.txt → Phase 3 / R10. Verification (PASS/FAIL) is in
-// tests/bnn-prsss.test.js; the B11 surprise is reported there per the guide.
+// Spec: Phase 3 / R10. Verification (PASS/FAIL) is in
+// tests/bnn-prsss.test.js; the B11 case is reported there.
 
 import { RASHI_LORDS } from '../astro.js'
 

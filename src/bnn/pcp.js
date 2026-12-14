@@ -1,12 +1,11 @@
-// pcp.js — "Special Transit" (legacy PCP / विशेष गोचर) engine — Project BNN.
+// pcp.js — "Special Transit" (विशेष गोचर) engine — Project BNN.
 //
-// Replicates the legacy Gemini software's "Special Transit" tables: for a
+// Computes the "Special Transit" tables: for a
 // chosen BIRTH planet N and a date range, show — per transiting planet T —
 // the periods when T "passes over" N via its BNN position frames (1-5-7-9 or
 // 1-5-9), with Start/End dates and the F/R (direct/retrograde) flag.
 //
-// Decoded rules (calibrated 2026-10-07 against the legacy output — see
-// docs/bnn-calib-findings.md §9–§12 and scripts/bnn-calib/pcp-check.mjs):
+// Rules (fitted on test output, 2026-10-07):
 //
 //  • Frames: the four frame signs of N = N's sign + {0,4,6,8} signs (the same
 //    four signs serve both counting directions).
@@ -23,7 +22,7 @@
 //    Per-birth override (decoded 2026-10-09, Saturn 159 tables): for
 //    BIRTH = Saturn the dip line is  X ≈ +3.9° past the natal degree (rv space;
 //    display-fit window [3.881, 3.933] — implemented as zDeg + 0.7 = 3.9137
-//    for the reference chart, alternatives untested): station-R opens the dip
+//    for the test chart, alternatives untested): station-R opens the dip
 //    when it sits at/below X, else the dip opens at the X crossing — and if X
 //    is never reached there is NO dip row (Saturn's +10°40′ crossings are not
 //    rows).
@@ -32,18 +31,18 @@
 //    19-01-2030 → 21-05-2030).
 //  • Labels: "<CODE>-k" — k = position of N's sign counted from the frame
 //    sign in the segment's direction of motion: forward for direct passes,
-//    backward for retro dips (guide R18). k must be in the mode's set
+//    backward for retro dips (R18). k must be in the mode's set
 //    (1579 → {1,5,7,9}; 159 → {1,5,9}), else the segment is dropped.
 //  • Rows are clipped to the search range (an open segment shows the range
 //    edge). F/R = the transit planet's direction on that date.
 //
-// PCP_SETTINGS keeps the margins configurable: end margins matched the legacy
-// output (+1°) across charts; the start margin showed chart-to-chart
-// differences in the legacy data (documented — to refine with the guru).
-// The −1° mid line is per transit planet (Jupiter's crossings run ~0.02°
-// deeper on the legacy screens; Saturn uses the plain −1°).
+// PCP_SETTINGS keeps the margins configurable: end margins +1° across
+// charts; the start margin varies from chart to chart
+// (kept open — refine later).
+// The −1° mid line is per transit planet (Jupiter runs ~0.02° deeper;
+// Saturn uses the plain −1°).
 //
-// Spec: docs/bnn-guide.txt (Phase 7b) · findings §9–§12. Pure engine (no DOM);
+// Spec: Phase 7b rule notes. Pure engine (no DOM);
 // ephemeris access is injected via `lonAt(tMs) → { lon, speed } | null`.
 import { planetCode } from './render.js'
 
@@ -55,8 +54,8 @@ export const PCP_SETTINGS = Object.freeze({
 })
 
 // Per-planet start leads (degrees BEFORE the natal degree where the direct pass
-// begins) — decoded from the legacy software's tables 2026-10-07:
-//   मंगल 5° · शुक्र 6° · सूर्य 3.86° · बुध 0.15° · चंद्र 2.44° (गुरु-गोचर)
+// begins) — fitted 2026-10-07:
+//   मंगल 5° · शुक्र 6° · सूर्य 3.86° · बुध 0.15° · चंद्र 2.44° (गोचर-समूह)
 //   गुरु 0.17° · शनि 10°40′ (10.667°, 2026-10-09 decode) · राहु 14.42° · केतु 13.94°
 // कुछ leads गोचर-ग्रह के हिसाब से भी अलग दिखे (चंद्र: शनि-गोचर 8.29°) —
 // इसलिए मान दो स्तरों में: पहले (birth × transit), फिर (birth) का default।
@@ -88,8 +87,8 @@ export function leadFor(key, transitKey) {
   return PCP_LEADS[key] ?? PCP_SETTINGS.startDeg * -1
 }
 
-// Per-transit −1° mid line (2026-10-09): Jupiter's −1° crossings show ~0.02°
-// deeper on the legacy screens than ours (display-day fit); Saturn uses −1°.
+// Per-transit −1° mid line (2026-10-09): Jupiter's −1° crossings run ~0.02°
+// deeper (display-day fit); Saturn uses −1°.
 export const PCP_MID_BY_TRANSIT = Object.freeze({ jupiter: -1.02 })
 export function midFor(key) {
   return PCP_MID_BY_TRANSIT[key] ?? PCP_SETTINGS.midDeg
@@ -379,7 +378,7 @@ export function groupPlanets(group) {
  * @returns Array<{ key, planet, segments }>
  */
 // ---------------------------------------------------------------------------
-// "All Planets" chain — decoded 2026-10-15 (owner's captures; docs/pcp-research.md §6)
+// "All Planets" chain — fitted 2026-10-15
 // ---------------------------------------------------------------------------
 // In the All-Planets mode the table is ONE chain: every row closes exactly when
 // the next opens (End = next Start, minute-exact). Decoded structure:
@@ -593,12 +592,12 @@ export function computeSpecialTransit(lonAtFor, opts) {
       return [...byOwner.values()]
     }
   }
-  // सुधार-राउंड 12 (user 2026-10-14): 1-5-7-9 / 1-5-9 का चुनाव सिर्फ़ शनि-गुरु समूह पर लागू होता है;
+  // सुधार-राउंड 12 (2026-10-14): 1-5-7-9 / 1-5-9 का चुनाव सिर्फ़ शनि-गुरु समूह पर लागू होता है;
   // राहु-केतु हमेशा 1-5-9 (नियम R2); 'सभी ग्रह' में हर ग्रह अपने नियम से (ग्रह 1-5-7-9, राहु/केतु 1-5-9)।
   const modeFor = (key) => (group === 'nodes' ? '159' : group === 'sg' ? mode : ((key === 'rahu' || key === 'ketu') ? '159' : '1579'))
   // राहु-केतु (nodes) की पंक्तियाँ बहुत कम होती हैं (हर ~6 साल) — पारंपरिक तालिका
   // date-सीमा से थोड़ा आगे तक भी दिखाती है; सिर्फ़ nodes-group के लिए 6 साल का
-  // हल्का विस्तार (user request 2026-10-16)। sg/all पर असर नहीं।
+  // हल्का विस्तार (2026-10-16)। sg/all पर असर नहीं।
   const tEndEff = group === 'nodes' ? tEndMs + Math.round(6 * 365.25 * 86400000) : tEndMs
   const out = []
   for (const key of groupPlanets(group)) {

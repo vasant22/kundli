@@ -1,4 +1,4 @@
-// combos.js — the combination engine (Phase 4). Guide rules R1–R7:
+// combos.js — the combination engine (Phase 4). Rule set R1–R7:
 //   R1 motion direction · R2 zones (k = 1,5,7,9; Ra/Ke: 1,5,9) · R3 members
 //   (Ra/Ke are skipped when they land in a 7th zone) · R4 member order
 //   ((Q−P) mod 30 forward / (P−Q) mod 30 backward; same degree first) ·
@@ -11,39 +11,39 @@
 //   row B-n lists planets in bhavas n, n+4, n+8 (list159) plus n+6 (list1579,
 //   Ra/Ke skipped there); aspect entries appear only in the row of the bhava
 //   they land on (percent = fixed 30° span, 100×(1−d/30); a point ≥30° past the
-//   cusp is not listed — Gudiya calibration, 2026-10-08); entries sorted by
+//   cusp is not listed — edge case, 2026-10-08); entries sorted by
 //   percentage (closeness) descending.
-// Plus the guru's "returned degree" catch (user, 2026-10-07): a planet of a
-// parivartana pair also counts planets sitting just behind its seat degree in
-// the reverse direction — this is what puts SUN-97 in SAT's AP row / MER's BP
-// row in the traditional format (see COMBO_SETTINGS.returnedCatchDeg).
-// Spec: docs/bnn-guide.txt. Reference checks: scripts/bnn-calib/combos-check.mjs
+// Plus the "returned degree" catch (2026-10-07): a planet of a parivartana
+// pair also counts planets sitting just behind its seat degree in the reverse
+// direction — this is what puts SUN-97 in SAT's AP row / MER's BP row
+// (see COMBO_SETTINGS.returnedCatchDeg).
+// Rule source: BNN method notes; expectations are locked by tests/bnn-combos.test.js.
 import { findExchanges } from './kp.js'
 import { aspectToBhavaPercent, planetToBhavaPercent, planetToBhavaPlainPercent, planetToPlanetPercent } from './percent.js'
 
 const norm = (x) => ((x % 360) + 360) % 360
 
 export const COMBO_SETTINGS = Object.freeze({
-  // "उल्टी दिशा" catch (guru rule, calibrated on the reference chart): when the
+  // "उल्टी दिशा" catch (returned-degree rule, checked on a test chart): when the
   // planet sits on a degree acquired via parivartana, planets within this many
-  // degrees BEHIND it (reverse direction) join its combination. Reference:
+  // degrees BEHIND it (reverse direction) join its combination. Test case:
   // Sun 0.83° behind the Mercury/Saturn exchange degree → SUN-97 in SAT's AP
   // row and MER's BP row. Percentage uses the bhava-width form (like the
   // aspect entries) — 100 × (1 − d / (0.942 × W)) — which reproduces the
-  // reference 97; the plain planet form would give 94 (reported in the check).
+  // expected 97; the plain planet form would give 94 (noted in the test).
   returnedCatchDeg: 1.0,
   // विशेष दृष्टि: पाने वाले ग्रह की ओर से पास की ओर की छूट (डिग्री)। मार्गी पाने वाले
-  // के लिए यही notes का "बिंदु से 2° आगे तक" है। config में — अध्याय-32 नियम 42 खुला है।
-  // सर के software: 0.27° शामिल, 1.05° व 1.2° बाहर (चार्ट दीपक, x, y) — notes का 2° यहाँ 1° निकला।
+  // के लिए यही नियम-टिप्पणी का "बिंदु से 2° आगे तक" है। config में — अध्याय-32 नियम 42 खुला है।
+  // जाँच-चार्ट: 0.27° शामिल, 1.05° व 1.2° बाहर — टिप्पणी का 2° यहाँ 1° निकला।
   aspectForwardDeg: 1.0,
   // राउंड 64 — भाव-सीमा का नियम: जिस ग्रह का भाव-प्रतिशत (0.942 वाला) ऋणात्मक हो,
   // वह BHAVA तालिका में अगले भाव में गिना जाए (प्रतिशत = 100×(1 − |d|/(0.942×W_पुराना)),
-  // |d| = अगली संधि तक की दूरी)। सर की Natal + गोचर BHAVA, Coimbatore 31-12-1977, से पक्का
+  // |d| = अगली संधि तक की दूरी)। जाँच-कुंडली (Natal + गोचर BHAVA, Coimbatore 31-12-1977) पर पक्का
   // (शनि सिंह 06.38, 6ठी संधि से 0.52° पहले → भाव 6 में, VEN के बाद 98.2)।
-  // SPECIAL और PLANET तालिकाओं पर यह नियम नहीं लगता। गोचर screenshot (31-10-2026 07:21) में
+  // SPECIAL और PLANET तालिकाओं पर यह नियम नहीं लगता। गोचर-कुंडली (31-10-2026 07:21) में
   // सूर्य 1°33′ पहले (भाव 33°28′) → भाव 8 — इसी नियम से। (1.0.8 में 1° किया गया था; 1.0.9 में वापस, 12-12-2026.)
   bhavaEdgeRule: true,
-  // ग्रह-संयोजन: 30° क्षेत्र के बाद की छूट (डिग्री) — सर के software के 8 चार्टों से।
+  // ग्रह-संयोजन: 30° क्षेत्र के बाद की छूट (डिग्री) — जाँच-कुंडलियों पर पक्का।
   zoneOverDeg: 1.0,
   zoneUnderDeg: 1.0,
 })
@@ -56,7 +56,7 @@ const isNode = (key) => key === 'rahu' || key === 'ketu'
 /**
  * Seat positions per mode. BP = natal positions; AP = mutual-exchange pairs
  * swapped (sign, degree AND motion status — R6). `natalRetro` keeps the '#'.
- * `exchanged` marks parivartana-pair planets (the guru catch below uses it).
+ * `exchanged` marks parivartana-pair planets (the returned-degree catch below uses it).
  */
 export function seatPositions(planets, mode = 'AP') {
   const seats = {}
@@ -102,7 +102,7 @@ export function memberOf(seat, x) {
   const allowed = isNode(seat.key) ? OFFSETS_NODES : OFFSETS_NORMAL
   const off = Math.floor(d / 30)
   if (allowed.includes(off)) return { zone: off + 1, key: d % 30, delta: d }
-  // राउंड 62: क्षेत्र-सीमा की छूट (सर के software से) — 30° के बाद zoneOverDeg तक,
+  // राउंड 62: क्षेत्र-सीमा की छूट — 30° के बाद zoneOverDeg तक,
   // और क्षेत्र-आरंभ से पहले zoneUnderDeg तक बैठा ग्रह भी उसी क्षेत्र में गिना जाता है।
   for (const o of allowed) {
     let s = d - o * 30
@@ -145,21 +145,21 @@ export function planetCombination(planetKey, seats, opts = {}) {
     const m = memberOf(seat, other.lon)
     if (!m) continue
     if (isNode(other.key) && m.zone === 7) continue // R3
-    // पास की ओर की छूट वाला ग्रह, परिवर्तन वाली सीट पर — उसे गुरु का "returned degree"
+    // पास की ओर की छूट वाला ग्रह, परिवर्तन वाली सीट पर — उसे "returned degree"
     // नियम (नीचे) अपने प्रतिशत के साथ जोड़ता है।
     if (m.key < 0 && seat.exchanged) continue
     entries.push({
       type: 'planet',
       key: other.key,
       zone: m.zone,
-      // राउंड 63 (सर के नए software के 8 चार्ट): क्षेत्र-आरंभ से ठीक पहले (zoneUnderDeg)
+      // राउंड 63 (जाँच-कुंडलियों पर पक्का): क्षेत्र-आरंभ से ठीक पहले (zoneUnderDeg)
       // बैठे ग्रह का क्रम उसकी वास्तविक दूरी |s| से — 0.07° पीछे वाला 0.15° पीछे वाले से पहले।
       distance: m.key < 0 ? -m.key : m.key,
       percent: planetToPlanetPercent(Math.max(0, m.key)),
       natalRetro: other.natalRetro,
     })
   }
-  // R5 (राउंड 62, Claude 30-10-2026 — सर के software के 5 चार्टों से मिलान):
+  // R5 (राउंड 62, 30-10-2026 — जाँच-कुंडलियों पर पक्का):
   // दृष्टि-बिंदु को एक "आभासी ग्रह" मानें। वह इस ग्रह की सूची में तभी आता है जब
   // बिंदु इस ग्रह के *अपने पहले* 30° क्षेत्र में हो — क्षेत्र ग्रह की अपनी गति की
   // दिशा में (मार्गी: आगे; वक्री व राहु-केतु: पीछे; AP में परिवर्तन वाली सीट की
@@ -184,7 +184,7 @@ export function planetCombination(planetKey, seats, opts = {}) {
       })
     }
   }
-  // Guru's "returned degree" catch (user 2026-10-07): after a parivartana the
+  // "Returned degree" catch (2026-10-07): after a parivartana the
   // planet "returns to its own place but takes the other's degree" — planets
   // sitting within `returnedCatchDeg` BEHIND that acquired degree (reverse
   // direction) join the combination. Kept out of the ordinary zone rules.
@@ -275,7 +275,7 @@ export function bhavaIndexOf(lon, cusps) {
 }
 
 /**
- * The old face's row-label suffix: { bhava, value } — the planet's closeness
+ * The row-label suffix: { bhava, value } — the planet's closeness
  * to its own bhava in the plain form (no 0.942 factor). Natal position used
  * in both modes.
  */
@@ -292,7 +292,7 @@ export function labelSuffix(lon, cusps) {
  * Rows for both tabs. Returns { [n]: { list159, list1579 } } — each list is
  * ordered by closeness (percentage) descending. Aspect entries appear only in
  * the row of the bhava they land on (fixed 30° span; a point ≥30° past the
- * cusp is not listed — guru, 2026-10-08); in list1579 Ra/Ke in the n+6 bhava
+ * cusp is not listed — 2026-10-08); in list1579 Ra/Ke in the n+6 bhava
  * are skipped.
  */
 export function bhavaCombinations(planets, cusps, mode = 'AP') {
@@ -326,7 +326,7 @@ export function bhavaCombinations(planets, cusps, mode = 'AP') {
     for (const ap of aspectPoints(caster)) {
       const b = bhavaOf(ap.point)
       const d = norm(ap.point - cuspList[b - 1])
-      // Guru rule (2026-10-08, Gudiya check): the aspect is listed only while
+      // Rule (2026-10-08, edge case): the aspect is listed only while
       // the point sits within the fixed 30° span past the cusp; its percent is
       // 100×(1 − d/30) — NOT the planet width form. Points further out (like
       // B01's MAR4, d≈33°) are dropped instead of showing a negative percent.

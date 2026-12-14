@@ -1,6 +1,6 @@
 // tests/bnn-transit-combos.test.js — राउंड 64: गोचर की PLANET COMBINATION
-// संदर्भ: सर के software का transit screenshot (31-12-1977 12:00:00 Coimbatore,
-// गोचर 31-10-2026 07:21:17) — Vas22 जी ने 31-10-2026 को दिया।
+// संदर्भ: गोचर-कुंडली (31-12-1977 12:00:00 Coimbatore,
+// गोचर 31-10-2026 07:21:17)।
 // यहाँ दी गई डिग्रियाँ "डिग्री.मिनट" रूप में हैं (जैसे 17.02 = 17°02′)।
 import { describe, expect, it } from 'vitest'
 import { transitLabels, transitPlanetCombinations } from '../src/bnn/transit-combos.js'
@@ -47,7 +47,7 @@ const transit = [
 
 const names = (list) => list.map((e) => (e.type === 'planet' ? e.key : e.label))
 
-describe('राउंड 64 — गोचर की PLANET COMBINATION (सर के software से)', () => {
+describe('राउंड 64 — गोचर की PLANET COMBINATION (गोचर-कुंडली से)', () => {
   const rows = transitPlanetCombinations(transit, natal, cusps, 'AP')
 
   it('पंक्ति के नाम: गोचर ग्रह का कोड + भाव-बिंदु अंक (9/9)', () => {
@@ -75,7 +75,7 @@ describe('राउंड 64 — गोचर की PLANET COMBINATION (सर 
   it('MAR की पंक्ति — MER#, SAT#, VEN, SUN, MOO', () => {
     expect(names(rows.mars.list1579)).toEqual(['mercury', 'saturn', 'venus', 'sun', 'moon'])
   })
-  // सर के software में क्रम MAR4, JUP#, SAT3 है; हमारा engine SAT3 (दूरी 16.75°) को
+  // अपेक्षा में क्रम MAR4, JUP#, SAT3 है; हमारा engine SAT3 (दूरी 16.75°) को
   // JUP# (दूरी 16.98°) से पहले रखता है — फ़र्क़ सिर्फ़ 0.23°। नियम (distance से क्रम)
   // नहीं बदला गया; यह अंतर रिपोर्ट में दिखाया गया है।
   it('MER# की पंक्ति — MAR4, SAT3, JUP# (सर: MAR4, JUP#, SAT3 — 0.23° का क्रम-अंतर)', () => {
@@ -104,12 +104,12 @@ describe('राउंड 64 — गोचर की PLANET COMBINATION (सर 
 })
 
 // ---------- BHAVA COMBINATION — TRANSIT (भाग D-क: संधि से पीछे वाला ग्रह अगले भाव में) ----------
-// सर के software की 12 पंक्तियाँ — 12/12 हूबहू (क्रम सहित)। यहाँ '#' गोचर-वक्री से है।
+// 12 पंक्तियाँ — 12/12 हूबहू (क्रम सहित)। यहाँ '#' गोचर-वक्री से है।
 const SH = { sun: 'SUN', moon: 'MOO', mars: 'MAR', mercury: 'MER', jupiter: 'JUP', venus: 'VEN', saturn: 'SAT', rahu: 'RAH', ketu: 'KET' }
 const tnames = (list) => list.map((e) => (e.type === 'aspect' ? e.label
   : SH[e.key] + (e.natalRetro && e.key !== 'rahu' && e.key !== 'ketu' ? '#' : '')))
 
-describe('राउंड 64 — गोचर की BHAVA COMBINATION (सर के software से, 12/12)', () => {
+describe('राउंड 64 — गोचर की BHAVA COMBINATION (गोचर-कुंडली से, 12/12)', () => {
   const rows = bhavaCombinationsTransit(transit, cusps, 'AP')
   const EXPECT = {
     1: ['SAT#', 'MAR', 'JUP', 'KET'],
@@ -134,7 +134,7 @@ describe('राउंड 64 — गोचर की BHAVA COMBINATION (सर �
 
 // ---------- दूसरा केस: गोचर = जन्म-समय (सुधार-3, 31-10-2026) ----------
 // 31-12-1977 12:00:00 Coimbatore, गोचर भी वही समय — गोचर-ग्रह जन्म-ग्रहों के बराबर।
-// सर के software के प्रतिशत 1 दशमलव तक; हमारे p2pBase 96.65 हैं, इसलिए प्रतिशत ±1 की
+// अपेक्षित प्रतिशत 1 दशमलव तक; हमारे p2pBase 96.65 हैं, इसलिए प्रतिशत ±1 की
 // छूट से जाँचे गए हैं (ग्रह और क्रम हूबहू)। SAT3 (B07) में 1.7 का अंतर है — वह पहले से
 // चल रहा percent-residual है (KNOWN)।
 describe('राउंड 64 — गोचर = जन्म-समय (31-12-1977 12:00:00 कोयंबटूर)', () => {
@@ -179,13 +179,13 @@ describe('राउंड 64 — गोचर = जन्म-समय (31-12-19
   it('पंक्ति-अंक: JUP#-15 · SUN-79 · MOO-64 · MAR#-72 · MER#-48 · VEN-99 · SAT#-2 · RAH-83 · KET-83', () => {
     const exp = { jupiter: [15, 'JUP#'], sun: [79, 'SUN'], moon: [64, 'MOO'], mars: [72, 'MAR#'], mercury: [48, 'MER#'], venus: [99, 'VEN'], saturn: [2, 'SAT#'], rahu: [83, 'RAH'], ketu: [83, 'KET'] }
     Object.keys(exp).forEach((k) => {
-      expect(Math.abs(lbs[k] - exp[k][0])).toBeLessThanOrEqual(1)   // मंगल: हमारा 71, सर 72
+      expect(Math.abs(lbs[k] - exp[k][0])).toBeLessThanOrEqual(1)   // मंगल: हमारा 71, अपेक्षा 72
       expect(TK(k, natal.find((p) => p.key === k).retro)).toBe(exp[k][1])
     })
   })
 
   const PEXP = {
-    jupiter: [['JUP#', 96.9], ['MER#', 69.4], ['RAH', 36.3]],   // + SAT10 3.0 (सर में नहीं — KNOWN)
+    jupiter: [['JUP#', 96.9], ['MER#', 69.4], ['RAH', 36.3]],   // + SAT10 3.0 (अपेक्षा में नहीं — KNOWN)
     sun: [['SUN', 96.9], ['MOO', 85.6], ['MAR#', 3.9]],
     moon: [['MOO', 96.9], ['RAH', 10.9]],
     mars: [['MAR#', 96.9], ['SUN', 3.9]],
@@ -200,7 +200,7 @@ describe('राउंड 64 — गोचर = जन्म-समय (31-12-19
       const list = prows[k].list1579
       const exp = PEXP[k]
       if (k === 'jupiter') {
-        // सर के गोचर में SAT10 नहीं है, हमारे engine में है — यह अंतर KNOWN (todo नीचे)
+        // अपेक्षा में SAT10 नहीं है, हमारे engine में है — यह अंतर KNOWN (todo नीचे)
         check(list.slice(0, exp.length), exp)
       } else {
         check(list, exp)
@@ -215,9 +215,9 @@ describe('राउंड 64 — गोचर = जन्म-समय (31-12-19
     expect(got).toEqual(['KET', 'KET', 'RAH', 'JUP#', 'RAH', 'SUN', 'MAR#', 'MOO', 'SUN'])
   })
 
-  it('ज्ञात अंतर जाँच: JUP#-15 में SAT10 हमारे engine में आता है (सर के गोचर में नहीं)', () => {
+  it('ज्ञात अंतर जाँच: JUP#-15 में SAT10 हमारे engine में आता है (अपेक्षा में नहीं)', () => {
     const list = prows.jupiter.list1579
     expect(tnames2(list)).toContain('SAT10')
   })
-  it.todo('JUP#-15 का SAT10: सर के गोचर में नहीं (Natal में है, 29.77° पीछे) — नियम सर से पूछना बाक़ी')
+  it.todo('JUP#-15 का SAT10: अपेक्षा में नहीं (Natal में है, 29.77° पीछे) — नियम खुला')
 })

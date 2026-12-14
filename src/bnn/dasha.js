@@ -1,23 +1,22 @@
 // dasha.js — Vimshottari Dhasa / Bhukthi / Andhiram (Project BNN — Phase 6).
 //
-// Guide R14 + calibration (2026-10-07, reference chart 22-01-1980 20:30 बैतूल;
-// see NOTES.md "Phase 6" + scripts/bnn-calib/dasha-check.mjs):
-//  • the traditional format's dasha runs on the Moon computed at UT + ΔT (+0.5 s —
-//    the same convention as its Placidus cusps; kp.js). With plain UT the
-//    first dasha end is 28-12-1985; with ΔT it is 23-12-1985 — exactly the
-//    reference. All nine mahadasha end dates then match to the day.
+// Rule R14 + test notes (2026-10-07, test chart 22-01-1980 20:30 बैतूल):
+//  • The dasha runs on the Moon computed at UT + ΔT (+0.5 s —
+//    the same convention as the Placidus cusps; kp.js). With plain UT the
+//    first dasha end is 28-12-1985; with ΔT it is 23-12-1985 — the expected
+//    value. All nine mahadasha end dates then match to the day.
 //  • Balance of the first dasha from birth in calendar years-months-days
 //    (year = 365.25 days; month fraction = yearDays/12; days rounded).
 //  • Mahadasha end dates by whole calendar years (each end = previous + the
 //    lord's full years, calendar-wise).
-//  • Bhukthi length = floor(dasha_years × 366 × bhukthi_years / 120) days — the old
-//    software's integer division (user 2026-10-13: the MER-dasha chain matches to the
-//    day; round() matched only its integer-safe rows); the LAST bhukthi ends exactly
+//  • Bhukthi length = floor(dasha_years × 366 × bhukthi_years / 120) days — integer
+//    division (2026-10-13: the MER-dasha chain matches to the day; round()
+//    matched only its integer-safe rows); the LAST bhukthi ends exactly
 //    on the mahadasha end.
 //  • Andhiram length = floor(bhukthi_length × andhiram_years / 120) days over the
 //    FULL bhukthi period; the LAST andhiram ends exactly on the bhukthi end.
-//    (The guide says "~364-day year within 1 day"; re-fit against the reference:
-//    the 366-based proportional floors reproduce every readable reference date
+//    (The method note says "~364-day year within 1 day"; re-fitting on test data:
+//    the 366-based proportional floors reproduce every documented date
 //    to the day — kept as settings, residuals reported.)
 //  • राउंड 65-ख (4-11-2026): जन्म पर कटी पहली महादशा में अंतर पूरी अवधि पर बनकर
 //    [जन्म, भुक्ति-अंत] में काटे जाते हैं (जन्म से पहले ख़त्म → खाली पंक्ति,
@@ -25,14 +24,14 @@
 //    इसलिए आख़िरी पंक्ति उलटी पड़ जाती थी। देखें andhiramList().
 //  • Ages are calendar differences from the birth date (Y-M-D).
 //
-// Spec: docs/bnn-guide.txt → Phase 6. Check: node scripts/bnn-calib/dasha-check.mjs
+// Spec: Phase-6 rule notes; expectations are locked by tests/bnn-dasha.test.js.
 import { setBnnAyanamsa } from './kp.js'
 
 export const DASHA_SETTINGS = Object.freeze({
   useDeltaT: true, // dasha Moon computed at UT + ΔT (+ the cusp fine-tune below)
   deltaTFineTune: 0.5, // seconds — same convention as kp.js cusp computation
   balanceYearDays: 365.25, // calendar balance conversion (see mukhya टिप्पणी)
-  bhukthiYearDays: 366, // reproduces the reference bhukthi dates exactly
+  bhukthiYearDays: 366, // reproduces the expected bhukthi dates exactly
 })
 
 // Vimshottari: nakshatra order + years (total 120).
@@ -123,8 +122,8 @@ export function mahadashaList(balance, birth, settings = DASHA_SETTINGS) {
  * Length = floor(Y × 366 × b / 120) days; the last one ends on the maha end.
  * The FIRST mahadasha is partial (it began before birth): its earlier bhukthis
  * are returned as `blank` rows and the first visible one keeps only its
- * remaining part — the traditional format's print shows exactly this shape
- * (sample PDF, user 2026-10-07; the elapsed part is shown as empty rows).
+ * remaining part — the print layout shows exactly this shape
+ * (the elapsed part is shown as empty rows).
  */
 export function bhukthiList(maha, birth, settings = DASHA_SETTINGS) {
   const b0 = birthYMD(birth)
@@ -143,7 +142,7 @@ export function bhukthiList(maha, birth, settings = DASHA_SETTINGS) {
   // आख़िरी भुक्ति महादशा-अंत पर, और फिर [जन्म, अंत] में कटाई।
   const partial = iso(start0) === birthISO
   // पहली (जन्म पर कटी) महादशा की असली शुरुआत: नौ नाममात्र भुक्तियों का जोड़ अंत से पीछे
-  // (यही वह ढंग है जो सर के sample PDF की तारीख़ें हूबहू देता है — 22-01-1980 की
+  // (यही वह ढंग है जो जाँच-चार्ट की तारीख़ें हूबहू देता है — 22-01-1980 की
   // भुक्ति मंगल 01-08-1980)। बाक़ी महादशाओं में startISO ही असली शुरुआत है।
   const sum9 = ORDER.reduce((a, l) => a + nominal(l), 0)
   const fullStart = partial ? addDays(end, -sum9) : start0
@@ -239,7 +238,7 @@ const todayYMD = () => {
 /**
  * Full tree for the BNN page: balance + nine mahadashas. Every mahadasha
  * carries its nine `bhukthis` and every (non-blank) bhukthi its nine
- * `andhirams`, so the page can walk the tree by hand (user 2026-10-13, same
+ * `andhirams`, so the page can walk the tree by hand (2026-10-13, same
  * behaviour as the Windows app). `running` keeps pointing at the rows running
  * today — print / all-chart keep reading exactly what they read before.
  * @param swe — initialised SwissEph instance

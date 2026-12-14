@@ -1,8 +1,8 @@
 // tests/bnn-teen-gyarah.test.js — राउंड 66 / टास्क 10
 // (क) 3-11 संबंध: देशांतर का वृत्तीय अंतर 60° ± 3° → जुड़े (सदस्य केवल 7 ग्रह)।
 // (ख) राहु-केतु मध्य बिंदु: राहु +90° / +270°, उसी mode की सीट ≤ 3° → पेटी में।
-// स्रोत: TASK.md की 16 कुंडलियाँ (सर के software के screenshots; छह पर "(अपेक्षित …)" —
-// यानी सर से अभी नहीं देखा गया, वे भी यहाँ तय हैं) + शुद्ध-स्थिति के उदाहरण।
+// स्रोत: 16 जाँच-कुंडलियाँ (छह पर "(अपेक्षित …)" —
+// यानी अभी नहीं देखा गया, वे भी यहाँ तय हैं) + शुद्ध-स्थिति के उदाहरण।
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
 import { computeBhavaChalit } from '../src/bnn/kp.js'
@@ -22,43 +22,43 @@ const SH = { sun: 'SUN', moon: 'MOO', mars: 'MAR', mercury: 'MER', jupiter: 'JUP
 // ---- 16 कुंडलियाँ: [जन्म, समय, स्थान, स्त्री?, AP 3-11, AP मध्य बिंदु] ----
 // 3-11 = केवल भरी पंक्तियाँ (क्रम सहित); बाक़ी सब ख़ाली होनी चाहिए।
 const CHARTS = [
-  { n: 1, date: '13-11-1997', time: '19:45', place: 'Boisar', sir: true,
+  { n: 1, date: '13-11-1997', time: '19:45', place: 'Boisar', pakka: true,
     three: { jupiter: ['saturn'], saturn: ['jupiter'] }, mid: null },
-  { n: 2, date: '11-06-1985', time: '05:15', place: 'Gwalior', sir: true,
+  { n: 2, date: '11-06-1985', time: '05:15', place: 'Gwalior', pakka: true,
     three: {}, mid: ['jupiter'] },
-  { n: 3, date: '12-04-1989', time: '15:05', place: 'Mumbai', sir: true,
+  { n: 3, date: '12-04-1989', time: '15:05', place: 'Mumbai', pakka: true,
     three: { sun: ['venus'], venus: ['sun'] }, mid: null },
-  { n: 4, date: '03-10-1996', time: '11:30', place: 'Mapuca', female: true, sir: true,
+  { n: 4, date: '03-10-1996', time: '11:30', place: 'Mapuca', female: true, pakka: true,
     three: { venus: ['moon'], moon: ['venus'] }, mid: ['jupiter'] },
-  { n: 5, date: '18-08-1992', time: '09:12', place: 'Pune', sir: true,
+  { n: 5, date: '18-08-1992', time: '09:12', place: 'Pune', pakka: true,
     three: { moon: ['mars'], mars: ['moon'] }, mid: null },
-  { n: 6, date: '18-07-1975', time: '09:06', place: 'Varanasi', sir: true,
+  { n: 6, date: '18-07-1975', time: '09:06', place: 'Varanasi', pakka: true,
     three: { mars: ['mercury'], mercury: ['mars'] }, mid: null },
-  { n: 7, date: '09-07-1970', time: '20:57', place: 'Jaipur', sir: true,
+  { n: 7, date: '09-07-1970', time: '20:57', place: 'Jaipur', pakka: true,
     three: { jupiter: ['venus'], sun: ['saturn'], moon: ['mercury', 'mars'], mars: ['moon'],
       mercury: ['moon', 'saturn'], venus: ['jupiter'], saturn: ['mercury', 'sun'] }, mid: null },
-  { n: 8, date: '25-03-1969', time: '05:54', place: 'Jaipur', sir: true,
+  { n: 8, date: '25-03-1969', time: '05:54', place: 'Jaipur', pakka: true,
     three: { moon: ['venus', 'saturn'], venus: ['moon'], saturn: ['moon'] }, mid: null },
-  // #9, #10, #11, #14 — TASK.md में "(अपेक्षित …)" यानी सर से अभी नहीं देखा गया
-  { n: 9, date: '27-09-1986', time: '16:20', place: 'Jaipur', sir: false,
+  // #9, #10, #11, #14 — "(अपेक्षित …)" यानी अभी नहीं देखा गया
+  { n: 9, date: '27-09-1986', time: '16:20', place: 'Jaipur', pakka: false,
     three: { sun: ['mars'], mars: ['sun'] }, mid: ['saturn'], midGap: 2 + 28 / 60 },
-  { n: 10, date: '20-05-1965', time: '02:52', place: 'Jaipur', sir: false,
+  { n: 10, date: '20-05-1965', time: '02:52', place: 'Jaipur', pakka: false,
     three: { moon: ['saturn'], saturn: ['moon'] }, mid: ['mars', 'saturn'] },
-  { n: 11, date: '27-07-1969', time: '05:21', place: 'Bhopal', sir: false,
+  { n: 11, date: '27-07-1969', time: '05:21', place: 'Bhopal', pakka: false,
     three: { sun: ['jupiter'], mars: ['jupiter'], jupiter: ['mars', 'sun'] }, mid: ['venus'] },
-  { n: 12, date: '05-10-1984', time: '00:29', place: 'Nagpur', sir: false, three: {}, mid: null },
-  { n: 13, date: '06-12-1978', time: '05:07', place: 'Bhopal', sir: false,
+  { n: 12, date: '05-10-1984', time: '00:29', place: 'Nagpur', pakka: false, three: {}, mid: null },
+  { n: 13, date: '06-12-1978', time: '05:07', place: 'Bhopal', pakka: false,
     three: {}, mid: ['mars'], midGap: 2 + 19 / 60 },
-  { n: 14, date: '08-05-1978', time: '05:39', place: 'Pune', sir: false,
+  { n: 14, date: '08-05-1978', time: '05:39', place: 'Pune', pakka: false,
     three: { mars: ['venus'], venus: ['mars'] }, mid: ['mercury'], midGap: 0 + 29 / 60 },
-  { n: 15, date: '24-06-1980', time: '23:13', place: 'Jaipur', sir: false,
+  { n: 15, date: '24-06-1980', time: '23:13', place: 'Jaipur', pakka: false,
     three: { jupiter: ['sun'], sun: ['jupiter'], moon: ['mars', 'saturn'], mars: ['moon'], saturn: ['moon'] },
     mid: ['moon'], midGap: 2 + 38 / 60 },
-  { n: 16, date: '14-05-1964', time: '10:38', place: 'Pune', sir: true,
+  { n: 16, date: '14-05-1964', time: '10:38', place: 'Pune', pakka: true,
     three: { mars: ['saturn', 'venus'], mercury: ['saturn', 'venus'], venus: ['mars', 'mercury'],
       saturn: ['mars', 'mercury'] }, mid: null },
 ]
-// #10 सर में `MAR . SAT` — दो ग्रह, इसलिए प्रभाव नहीं; क्रम पुरुष-पंक्ति का
+// #10 अपेक्षा में `MAR . SAT` — दो ग्रह, इसलिए प्रभाव नहीं; क्रम पुरुष-पंक्ति का
 const MID_TWO = new Set([10])
 
 let swe
@@ -77,9 +77,9 @@ const rowsOf = (t) => {
   return out
 }
 
-describe('सर के software की 16 कुंडलियाँ — 3-11 (AP)', () => {
+describe('16 जाँच-कुंडलियाँ — 3-11 (AP)', () => {
   for (const c of CHARTS) {
-    it('#' + c.n + ' ' + c.date + ' ' + c.place + (c.sir ? '' : ' (सर से पुष्टि बाक़ी)'), () => {
+    it('#' + c.n + ' ' + c.date + ' ' + c.place + (c.pakka ? '' : ' (पुष्टि बाक़ी)'), () => {
       const b = chartOf(c)
       const order = c.female ? ORDER_F : ORDER_M
       const t = threeElevenTable(b.planets, 'AP', order)
@@ -94,9 +94,9 @@ describe('सर के software की 16 कुंडलियाँ — 3-11 
   }
 })
 
-describe('सर के software की 16 कुंडलियाँ — राहु-केतु मध्य बिंदु (AP)', () => {
+describe('16 जाँच-कुंडलियाँ — राहु-केतु मध्य बिंदु (AP)', () => {
   for (const c of CHARTS) {
-    it('#' + c.n + ' ' + c.date + (c.sir ? '' : ' (हमारा, सर से जान-बूझकर अलग)'), () => {
+    it('#' + c.n + ' ' + c.date + (c.pakka ? '' : ' (हमारा, जान-बूझकर अलग)'), () => {
       const b = chartOf(c)
       const order = c.female ? ORDER_F : ORDER_M
       const r = rahuKetuMidpoint(b.planets, 'AP', order)
@@ -112,7 +112,7 @@ describe('सर के software की 16 कुंडलियाँ — र�
 })
 
 // राउंड 66 / टास्क 10-ग: टास्क 10-ख में लिखा था "कीर्ति का BP ख़ाली" — वह ग़लत था
-// (Vas22 जी/Claude ने 9-11-2026 को पुष्टि की: BP में भी SUN↔MAR जुड़ते हैं, नियम वही)।
+// (9-11-2026 को पुष्टि हुई: BP में भी SUN↔MAR जुड़ते हैं, नियम वही)।
 describe('कीर्ति — BP (जन्म की सीट) का 3-11', () => {
   it('BP: SUN→MAR ; MAR→SUN (जन्म; अंतर 57°10.6′ — 60° से 2.82° कम)', () => {
     const c = CHARTS.find((x) => x.n === 3)

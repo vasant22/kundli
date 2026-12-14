@@ -1,7 +1,7 @@
-// tests/bnn-sir-charts-v2.test.js — राउंड 63 (Claude, 30-10-2026): सर के नए (2024) software के 8 जाँच-चार्ट
+// tests/bnn-charts-r63.test.js — राउंड 63 (30-10-2026): 8 जाँच-चार्ट
 // (12:00, Coimbatore, AP) — 72 ग्रह-पंक्तियाँ। ये तिथियाँ 30° सीमा के आस-पास की विशेष दृष्टि जाँचने को चुनी गईं:
 // सभी 72 पंक्तियों में ग्रह-समूह हूबहू; KNOWN = केवल क्रम का अंतर (4) — नियम अभी अज्ञात।
-// स्थितियाँ BNN engine की (sidereal, Coimbatore) — सर के चार्ट से ±1' मिलती हैं।
+// स्थितियाँ BNN engine की (sidereal, Coimbatore) — जाँच-चार्ट से ±1' मिलती हैं।
 import { expect, it } from 'vitest'
 import { planetCombinations } from '../src/bnn/combos.js'
 const L=(key,lon,retro=false)=>({key,longitude:lon,rashi:Math.floor(lon/30)%12,degInSign:lon%30,retro:retro||key==='rahu'||key==='ketu'})
@@ -26,7 +26,7 @@ const SIR={
 '07-10-1975':{jupiter:'MER# SUN SAT RAH',sun:'MER# JUP# MAR MOO',moon:'RAH SAT',mars:'MOO RAH',mercury:'SUN SAT3 MAR4 KET',venus:'KET MAR4 SAT3',saturn:'JUP# VEN',rahu:'MOO MAR',ketu:'VEN SAT10'},
 '31-12-1977':{jupiter:'MER# RAH SAT10',sun:'MOO MAR#',moon:'RAH',mars:'SUN',mercury:'KET MAR#',venus:'SUN MOO',saturn:'MER# KET MAR#',rahu:'MOO',ketu:'MAR#'}}
 const KNOWN=new Set(['15-12-1975 sun','15-12-1975 ketu','28-09-1975 mercury','28-09-1975 venus'])
-it('सर के नए software के 8 चार्ट: ग्रह-समूह सब हूबहू, क्रम KNOWN छोड़कर', () => {
+it('8 जाँच-चार्ट: ग्रह-समूह सब हूबहू, क्रम KNOWN छोड़कर', () => {
   let exact=0
   for (const d of Object.keys(SIR)) {
     const r=planetCombinations(POS[d],'AP')

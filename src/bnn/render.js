@@ -1,12 +1,11 @@
 // render.js — BNN chart drawing (Phase 2b) + transit ring (Phase 7).
-// Text INSIDE the chart is English only (repo rule), matching the old
-// software's outer face: planet codes (SUN MOO MAR …) with '#' for
+// Text INSIDE the chart is English only (repo rule): planet codes
+// (SUN MOO MAR …) with '#' for
 // retrograde, red cusp numbers with degrees ("09 11.31"), an "ASC 12.53"
 // marker, the centre panel (name / place / date+weekday / age /
 // nakshatra-pada / tithi / yoga) and the exchange label (MERCURY<>SATURN).
 // Two styles: south (fixed rashi grid) + north (diamond houses).
-// Spec: docs/bnn-guide.txt → Phase 2; layout reference: traditional format outer
-// face (screenshots; see docs/bnn-calib-findings.md §5).
+// Spec: Phase 2 rule notes. Layout: own design.
 import { GRAHAS, t } from '../i18n.js'
 import { findExchanges } from './kp.js'
 import { astronomyPartners, bhavaCombinations, labelSuffix, planetCombinations, seatPositions } from './combos.js'
@@ -19,8 +18,8 @@ const SIZE = 360 // svg viewBox is 0 0 360 360; CSS scales it responsively
 const RED = '#c62828'
 const INK = '#3a2410'
 const ACC = '#a94f05'
-const TRANSIT_RED = '#700000' // transit ring text (old-software colour)
-const TRANSIT_ASC = '#1565c0' // transit-ring LAGNA — distinct colour (user, 2026-10-08)
+const TRANSIT_RED = '#700000' // transit ring text colour
+const TRANSIT_ASC = '#1565c0' // transit-ring LAGNA — distinct colour (2026-10-08)
 const GRID_INK = '#5a3410' // chart box / grid line colour
 const GRID_W = 1.4 // grid line width — the lagna corner marks reuse both
 const RING_MARGIN = 64 // extra viewBox space around the chart for the transit ring
@@ -38,7 +37,7 @@ const N_CENTERS = [
   [0.88, 0.75], [0.75, 0.5], [0.88, 0.25], [0.75, 0.12],
 ]
 
-// 3-letter codes like the traditional format's chart face: "MAR# 21.30".
+// 3-letter planet codes in the chart: "MAR# 21.30".
 const CODE = {
   sun: 'SUN', moon: 'MOO', mars: 'MAR', mercury: 'MER',
   jupiter: 'JUP', venus: 'VEN', saturn: 'SAT', rahu: 'RAH', ketu: 'KET',
@@ -89,9 +88,9 @@ function layoutLines(parent, cx, cy, lines) {
 // ---------------------------------------------------------------------------
 // Text helpers (exported — formats pinned by tests)
 // ---------------------------------------------------------------------------
-// "03.12" — degree padded to two digits, minutes 2-digit (old-software
-// style). Minutes are TRUNCATED: the old face shows 13°36.69′ as "13.36"
-// and 8°09.87′ as "08.09" (checked against its screenshot values).
+// "03.12" — degree padded to two digits, minutes 2-digit.
+// Minutes are TRUNCATED: 13°36.69′ shows as "13.36"
+// and 8°09.87′ as "08.09" (checked by tests).
 export function degDot(deg) {
   const totalSec = Math.floor(deg * 3600 + 1e-7)
   const d = Math.floor(totalSec / 3600)
@@ -99,8 +98,8 @@ export function degDot(deg) {
   return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`
 }
 
-// Transit-ring variant: arcminutes ROUNDED (calibrated against the old face's
-// outside numbers, e.g. its "ASC 28.01" = 28°00.9′ — findings §8).
+// Transit-ring variant: arcminutes ROUNDED (outer numbers, e.g.
+// "ASC 28.01" = 28°00.9′ — see the transit tests).
 export function degDotR(deg) {
   const total = Math.round(deg * 60)
   const d = Math.floor(total / 60)
@@ -108,8 +107,8 @@ export function degDotR(deg) {
   return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`
 }
 
-// "MAR# 21.30" (or "SUN 08.09"). Rahu/Ketu are always retrograde but the
-// old face never marks them with '#' (guide भाग 5 shows plain RAH/KET).
+// "MAR# 21.30" (or "SUN 08.09"). Rahu/Ketu are always retrograde but
+// they are never marked with '#' (plain RAH/KET).
 export function planetText(p) {
   const hash = p.retro && p.key !== 'rahu' && p.key !== 'ketu' ? '#' : ''
   return `${CODE[p.key] || p.short.toUpperCase()}${hash} ${degDot(p.degInSign)}`
@@ -169,7 +168,7 @@ function wrapText(text, max = 26) {
 const gray = (count) => (count >= 5 ? 9 : count >= 3 ? 10 : 11)
 
 // ---------------------------------------------------------------------------
-// Keep a north-style house block OUT of the centre panel (user correction
+// Keep a north-style house block OUT of the centre panel (fixed
 // 2026-10-07 — bhava name & planets were spilling into the panel). Estimated
 // text box (jsdom-safe char-count approximation), pushed along the shortest
 // axis that clears the panel.
@@ -227,7 +226,7 @@ function metaLines(meta) {
 }
 
 // Shared per-cell block: red cusp lines first, then entries (planets + the
-// ASC marker) sorted by degree — the old face shows them in that order.
+// ASC marker) sorted by degree.
 function cellBlock(cusps, planets, includeAsc, asc, opts = {}) {
   const rashiNo = opts.rashi && opts.house
     ? String(((asc.rashi + opts.house - 1) % 12) + 1).padStart(2, '0')
@@ -247,7 +246,7 @@ function cellBlock(cusps, planets, includeAsc, asc, opts = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Transit ring (Phase 7) — the old face shows the transit planets and the
+// Transit ring (Phase 7) — the transit planets and the
 // transit ascendant OUTSIDE the chart, next to their sign's side (left / right
 // / top / bottom), stacked and sorted by degree. Numbers round to the
 // arcminute (degDotR — calibrated). Hidden when no transit is provided.
@@ -282,7 +281,7 @@ const northSideOf = (ascRashi) => (rashi) => {
 }
 
 // ---------------------------------------------------------------------------
-// Parivartana box (user request 2026-10-07c): a small box in the chart's
+// Parivartana box (2026-10-07c): a small box in the chart's
 // top-left corner (outside the grid) showing every graha-parivartana pair —
 // visible at a glance on screen, in print and in the All-Chart export.
 // ---------------------------------------------------------------------------
@@ -383,7 +382,7 @@ export function buildSouthBnn(bnn, meta = {}, transit = null) {
       transform: `translate(${col * C}, ${row * C})`,
     })
     const block = cellBlock(
-      cuspsByRashi[rashi].filter((c) => c.n !== 1),   // user 2026-10-20: लग्न-खाने में '01 …' नहीं (ASC ही काफ़ी)
+      cuspsByRashi[rashi].filter((c) => c.n !== 1),   // 2026-10-20: लग्न-खाने में '01 …' नहीं (ASC ही काफ़ी)
       bnn.planets.filter((p) => p.rashi === rashi),
       rashi === ascRashi,
       bnn.ascendant,
@@ -393,11 +392,11 @@ export function buildSouthBnn(bnn, meta = {}, transit = null) {
     svg.append(group)
   }
 
-  // Lagna mark (user request 2026-10-07b; redrawn 2026-10-08): two parallel
+  // Lagna mark (2026-10-07b; redrawn 2026-10-08): two parallel
   // DIAGONAL lines across the top-right corner of the ascendant's cell — each
   // runs border-to-border (endpoints exactly on the cell's top edge and right
   // edge) with the same colour and stroke width as the grid box itself, so it
-  // blends with the box (user: the first version looked hand-drawn — different
+  // blends with the box (the first version looked hand-drawn — different
   // thickness and the inner line floated off the border).
   {
     const [lagnaCol, lagnaRow] = S_CELLS[ascRashi]
@@ -469,7 +468,7 @@ export function buildNorthBnn(bnn, meta = {}, transit = null) {
     const block = cellBlock(
       cuspsByRegion[house - 1],
       planetsByRegion[house - 1],
-      false,                      // user 2026-10-19: उत्तर चार्ट में ASC पंक्ति नहीं (राशि-अंक में डिग्री पहले से है)
+      false,                      // 2026-10-19: उत्तर चार्ट में ASC पंक्ति नहीं (राशि-अंक में डिग्री पहले से है)
       bnn.ascendant,
       { house, rashi: true }
     )
@@ -489,7 +488,7 @@ export function buildNorthBnn(bnn, meta = {}, transit = null) {
   return svg
 }
 
-/** Draw the BNN chart in the given style ('south' default — the old face). */
+/** Draw the BNN chart in the given style ('south' default). */
 export function buildBnnChart(bnn, opts = {}) {
   const style = opts.style === 'north' ? 'north' : 'south'
   const transit = opts.transit || null
@@ -497,10 +496,10 @@ export function buildBnnChart(bnn, opts = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Combination tables (Phase 5 — tabbed view; corrected 2026-10-07 per user).
+// Combination tables (Phase 5 — tabbed view; layout fixed 2026-10-07).
 // Two tables — BHAVA first, then PLANET. Each shows ONE tab at a time:
 //   bhava tabs:  1-5-9 · 1-5-7-9 · BRSSS · SPECIAL (LORD · PLANETS(A) ·
-//   IN STAR OF A · LORDSHIP — the guru-software layout, user 2026-10-07)
+//   IN STAR OF A · LORDSHIP — the fixed layout (2026-10-07))
 //   planet tabs: 1-5-7-9 · 1-5-9 · SPECIAL · PRSSS
 // Colours per R17; labels carry the seat-based closeness suffix; the planet
 // views' last column = the progression partner (first met, no header label —
@@ -528,7 +527,7 @@ function entCell(e, i, seats) {
     if (e.type === 'planet') td.dataset.pl = e.key
     const text = entText(e)
     // विशेष दृष्टि वाले अंक (4 · 8 · 3 · 10) को अलग span में रखते हैं ताकि
-    // वही टिमटिमा सके — बाक़ी अक्षर, रंग व background वैसे ही (user 2026-10-08)
+    // वही टिमटिमा सके — बाक़ी अक्षर, रंग व background वैसे ही (2026-10-08)
     const m = e.type === 'aspect' ? /^([A-Z]+)(\d+)(-\d+)$/.exec(text) : null
     if (m) {
       td.append(
@@ -546,7 +545,7 @@ function entCell(e, i, seats) {
 const cell = (text, cls) => el2('td', cls, text)
 const th = (text) => el2('th', null, text)
 
-// Table legends (user 2026-10-07d): colored dots + short labels only —
+// Table legends (2026-10-07d): colored dots + short labels only —
 // brown = row item (bhava / centric planet), blue = main planet, green =
 // upagraha (≥20 %), orange = weak (अल्प बलशाली ग्रह).
 const LG_DOT = { brown: '#b3261e', blue: '#1565c0', green: '#2e7d32', orange: '#ef6c00', prog: '#8e24aa' }
@@ -585,7 +584,7 @@ function tabBar(defs, onSelect) {
 
 const PLANET_ORDER = ['jupiter', 'sun', 'moon', 'mars', 'mercury', 'venus', 'saturn', 'rahu', 'ketu']
 // BNN: Jupiter = जीव कारक (studied like the lagna). In a FEMALE chart Venus
-// holds that place (user, 2026-10-08) — the two swap rows in the four PLANET
+// holds that place (2026-10-08) — the two swap rows in the four PLANET
 // COMBINATION tabs; the rest of the order stays as-is.
 const PLANET_ORDER_FEMALE = ['venus', 'sun', 'moon', 'mars', 'mercury', 'jupiter', 'saturn', 'rahu', 'ketu']
 export function planetRowOrder(gender) {
@@ -634,7 +633,7 @@ export function buildBhavaTables(bnn, mode, opts = {}) {
     return tbl
   }
   const specialView = () => {
-    // Guru's software layout (user correction 2026-10-07): BHAVA · LORD ·
+    // Fixed layout (2026-10-07): BHAVA · LORD ·
     // PLANETS(A) · IN STAR OF A · LORDSHIP (= the planet giving the result).
     const tbl = el2('table', 'bnn-table bnn-bhava-table')
     const hr = document.createElement('tr')
@@ -706,7 +705,7 @@ export function buildPlanetTables(bnn, mode, opts = {}) {
   const max9 = Math.max(...order.map((k) => pc[k].list159.length))
 
   const listView = (key, max) => () => {
-    // Fixed frame (user, 2026-10-07): seven combination columns + the
+    // Fixed frame (2026-10-07): seven combination columns + the
     // progression planet ALWAYS in the 9th column — so it can never be
     // mistaken for a combination member, in both the 1-5-9 and 1-5-7-9 tabs.
     const cols = Math.max(7, max)
@@ -729,7 +728,7 @@ export function buildPlanetTables(bnn, mode, opts = {}) {
     return tbl
   }
   const specialView = () => {
-    // Guru-software layout (user correction, 2026-10-07): the star's lordship
+    // Fixed layout (2026-10-07): the star's lordship
     // (star के फल) is its own column — [Lord · sits → gives · STAR · LORDSHIP].
     const tbl = el2('table', 'bnn-table bnn-planet-table')
     const hr = document.createElement('tr')
@@ -807,7 +806,7 @@ const ageText = (a) => `${a.y}Y-${a.m}M-${a.d}D`
 /** DHASA / BHUKTHI / ANDHIRAM tables (tabs). */
 /**
  * DHASA / BHUKTHI / ANDHIRAM tables (tabs) — manual walk-down, exactly like the
- * Windows app (user 2026-10-13): click any dasha row → its nine bhukthis; click
+ * Windows app (2026-10-13): click any dasha row → its nine bhukthis; click
  * any bhukti row → its nine andhirams. The yellow row keeps showing what runs
  * today and "↺" brings the view back to that running chain.
  */

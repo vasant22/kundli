@@ -1,6 +1,6 @@
 // tests/bnn-modules.test.js — BNN module scaffolding (Phase 1: stubs only).
 // Each module throws "not implemented yet" until its phase — that is the
-// contract the later phases fill in (see docs/bnn-guide.txt).
+// contract the later phases fill in.
 import { describe, expect, it } from 'vitest'
 import * as kp from '../src/bnn/kp.js'
 import * as prsss from '../src/bnn/prsss.js'
@@ -49,7 +49,7 @@ describe('BNN Phase 1 — module API surfaces', () => {
     for (const fn of fns) expect(typeof fn).toBe('function')
   })
 
-  it('carries the guide constants in settings', () => {
+  it('carries the rule constants in settings', () => {
     expect(percent.PERCENT_SETTINGS).toEqual({ p2pBase: 96.65, p2pPerDegree: 3.147, p2bWidthFactor: 0.942, aspectSpanDeg: 30 })
     expect(dasha.DASHA_SETTINGS.bhukthiYearDays).toBe(366)
     expect(dasha.DASHA_SETTINGS.useDeltaT).toBe(true)

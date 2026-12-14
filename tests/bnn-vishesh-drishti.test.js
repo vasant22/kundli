@@ -49,7 +49,7 @@ describe('विशेष दृष्टि — क्षेत्र [बि�
     const r = seats(268, 250, [P('sun', 277)])
     expect(labels(r.sun.list1579)).not.toContain('SAT3')
   })
-  it('सीमा ठीक +1° (275°) — शामिल (राउंड 62: सर के software में 1°)', () => {
+  it('सीमा ठीक +1° (275°) — शामिल (राउंड 62: अपेक्षा में 1°)', () => {
     const r = seats(268, 250, [P('sun', 275)])
     expect(labels(r.sun.list1579)).toContain('SAT3')
   })

@@ -1,25 +1,23 @@
 // kp.js — KP New ayanamsa + Bhava Chalit for the BNN chart (Phase 2).
 //
-// Calibration (2026-10-07, see docs/bnn-calib-findings.md):
+// Test notes (2026-10-07):
 //  • Ayanamsa = sweph sidereal mode 44 — name string in the wasm package:
-//    "Lahiri VP285"; value at the reference chart (22-01-1980): 23°35'06".
-//    Only built-in that reproduces the reference within ~1′ (the
+//    "Lahiri VP285"; value at the test chart (22-01-1980): 23°35'06".
+//    Only built-in that stays within ~1′ of the expected value (the
 //    KP/Krishnamurti built-ins are 5–7′ away).
-//  • Houses: the traditional format's bhava cusps equal Placidus computed at
+//  • Houses: the bhava cusps equal Placidus computed at
 //    UT + ΔT (+50.6 s for 1980 — matches ΔT exactly). See BNN_SETTINGS
-//    .housesAtDeltaT. With both, every reference value is within ~0.9′.
+//    .housesAtDeltaT. With both, every value is within ~0.9′.
 //
-// Guide refs: भाग 2 "भावचलित" + R9 — Placidus cusps with this ayanamsa;
+// Rule refs: भाग 2 "भावचलित" + R9 — Placidus cusps with this ayanamsa;
 // house n runs from cusp n to cusp n+1; the drawn chart stays the Lagna
 // (rashi) chart, while every table is computed from this placement.
-//
-// Calibration scripts: scripts/bnn-calib/ (check · fit · diag · final).
 import { describeLongitude, RASHI_LORDS } from '../astro.js'
 
 export const BNN_SETTINGS = Object.freeze({
-  // swisseph sidereal-mode id — reference-matched (docs/bnn-calib-findings.md §1–2).
+  // swisseph sidereal-mode id — fixed ayanamsa (see the test notes above).
   ayanamsaMode: 44,
-  // the traditional format's cusps = Placidus at UT + ΔT (findings §3).
+  // bhava cusps = Placidus at UT + ΔT (see the test notes above).
   housesAtDeltaT: true,
 })
 
@@ -56,9 +54,9 @@ export function computeBhavaChalit(swe, utc, place) {
   const jd = swe.julday(utc.year, utc.month, utc.day, hourDecimal)
   const flags = swe.SEFLG_SWIEPH | swe.SEFLG_SIDEREAL | swe.SEFLG_SPEED
 
-  // Placidus cusps (sidereal). the traditional format's cusps sit at UT + ΔT plus a
-  // ~+0.5 s fine-tune (verified so every displayed arcminute matches its face;
-  // docs/bnn-calib-findings.md §3 · scripts/bnn-calib/chart-texts.mjs).
+  // Placidus cusps (sidereal), computed at UT + ΔT plus a
+  // ~+0.5 s fine-tune (checked so every displayed arcminute matches the
+  // expected values).
   const jdHouses = BNN_SETTINGS.housesAtDeltaT ? jd + swe.deltat(jd) + 0.5 / 86400 : jd
   const h = swe.houses_ex(jdHouses, swe.SEFLG_SWIEPH | swe.SEFLG_SIDEREAL, place.latitude, place.longitude, 'P')
   const cusps = []

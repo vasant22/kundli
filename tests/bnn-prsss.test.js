@@ -1,7 +1,7 @@
 // tests/bnn-prsss.test.js — BNN PRSSS / BRSSS chains (Phase 3).
-// Integration: real WASM on the reference chart (same fixture as bnn-kp).
-// Expected rows: docs/bnn-guide.txt भाग 5. B11 is reported separately — the
-// guide says the traditional format's B11 does not follow the rule (report only).
+// Integration: real WASM on the test chart (same fixture as bnn-kp).
+// Expected rows: भाग 5. B11 is reported separately — the
+// B11 case does not follow the rule (report only).
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
 import { computeBhavaChalit } from '../src/bnn/kp.js'
@@ -16,7 +16,7 @@ const PRSSS_EXPECTED = {
   sun: ['saturn', 'sun', 'venus', 'sun', 'mars'],
   moon: ['jupiter', 'saturn', 'mars', 'mercury', 'mercury'],
   mars: ['sun', 'venus', 'jupiter', 'moon', 'venus'],
-  // 3rd level was hidden in the guide's screenshot; the rule gives 'venus'.
+  // The 3rd level is not shown in the expected row; the rule gives 'venus'.
   mercury: ['saturn', 'sun', 'venus', 'jupiter', 'saturn'],
   jupiter: ['sun', 'venus', 'venus', 'ketu', 'jupiter'],
   venus: ['saturn', 'rahu', 'mercury', 'saturn', 'sun'],
@@ -44,14 +44,14 @@ beforeAll(async () => {
 }, 30000)
 
 describe('BNN Phase 3 — PRSSS / BRSSS', () => {
-  it('PRSSS rows match the guide at all five levels', () => {
+  it('PRSSS rows match the expected values at all five levels', () => {
     const k = computeBhavaChalit(swe, BIRTH.utc, BIRTH.place)
     for (const p of k.planets) {
       expect(computePrsss(p.longitude), p.key).toEqual(PRSSS_EXPECTED[p.key])
     }
   })
 
-  it('BRSSS rows match the guide (B11 aside)', () => {
+  it('BRSSS rows match the expected values (B11 aside)', () => {
     const k = computeBhavaChalit(swe, BIRTH.utc, BIRTH.place)
     for (let n = 1; n <= 12; n++) {
       if (n === 11) continue
@@ -65,7 +65,7 @@ describe('BNN Phase 3 — PRSSS / BRSSS', () => {
   })
 
   it('pure checks: known longitudes & the BRSSS alias', () => {
-    // Leo 15°30′ — the reference Jupiter degree → its known chain.
+    // Leo 15°30′ — the Jupiter degree → its known chain.
     expect(computePrsss(135.5)).toEqual(['sun', 'venus', 'venus', 'ketu', 'jupiter'])
     // 0° (Ashwini's start) — every level starts from Ketu.
     expect(computePrsss(0)).toEqual(['mars', 'ketu', 'ketu', 'ketu', 'ketu'])

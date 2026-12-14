@@ -1,5 +1,5 @@
 // tests/bnn-special-coimbatore.test.js — राउंड 64 चरण 1 (31-10-2026)
-// सर के software की Coimbatore (31-12-1977 12:00, AP) SPECIAL तालिकाएँ।
+// Coimbatore (31-12-1977 12:00, AP) की SPECIAL तालिकाएँ।
 // भाव SPECIAL 12/12 हूबहू; ग्रह SPECIAL में सिर्फ़ शुक्र का "देता" अलग है (नीचे KNOWN)।
 import { describe, expect, it } from 'vitest'
 import { specialTables } from '../src/bnn/special.js'
@@ -21,7 +21,7 @@ const cuspDeg = [['मीन', 11.29], ['मेष', 14.58], ['वृषभ', 13
 const cusps = cuspDeg.map(([s, d]) => ({ longitude: (S[s] - 1) * 30 + dm(d) }))
 const sp = specialTables(natal, cusps, 'AP')
 
-describe('SPECIAL — भाव (सर के software से, 12/12)', () => {
+describe('SPECIAL — भाव (जाँच-कुंडली से, 12/12)', () => {
   const EXP = {
     1: ['jupiter', ['ketu'], ['venus', 'saturn'], 'ketu'],
     2: ['mars', [], ['jupiter'], 'mars'],
@@ -47,7 +47,7 @@ describe('SPECIAL — भाव (सर के software से, 12/12)', () => {
   }
 })
 
-describe('SPECIAL — ग्रह (सर के software से)', () => {
+describe('SPECIAL — ग्रह (जाँच-कुंडली से)', () => {
   const EXP = {
     jupiter: [[1, 10], 3, 'mars', 5, [2, 5]],
     sun: [[6], 10, 'venus', 10, [3, 8, 10]],
@@ -70,8 +70,8 @@ describe('SPECIAL — ग्रह (सर के software से)', () => {
       expect(r.starGives || []).toEqual(e[4])
     })
   })
-  it('शुक्र का "देता" — हमारा 3,8,10 (सर: 3,8) — गणना नहीं बदली, सर से पूछना बाक़ी', () => {
+  it('शुक्र का "देता" — हमारा 3,8,10 (अपेक्षा: 3,8) — गणना नहीं बदली, प्रश्न खुला', () => {
     expect(sp.rows.venus.gives).toEqual([3, 8, 10])
   })
-  it.todo('शुक्र का देता: सर 3,8 — भाव 10 (जहाँ शुक्र बैठा है) हमारे में भी जुड़ता है; नियम सर से पूछना')
+  it.todo('शुक्र का देता: अपेक्षा 3,8 — भाव 10 (जहाँ शुक्र बैठा है) हमारे में भी जुड़ता है; नियम खुला')
 })

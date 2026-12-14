@@ -1,8 +1,7 @@
 // tests/bnn-pcp.test.js — "Special Transit" (PCP) engine — Project BNN.
 // The engine is pure: ephemeris access is injected as `lonAt(tMs)`, so the
 // tests drive it with synthetic, exactly-known motions. The real-ephemeris
-// calibration lives in scripts/bnn-calib/pcp-check.mjs (15/15 vs the legacy
-// Mars table, 2026-10-07).
+// checks live in the tests below (15/15 on the Mars table, 2026-10-07).
 import { describe, expect, it } from 'vitest'
 import { backCount, frameSigns, fwdCount, computeRowsForPlanet, PCP_LEADS, leadFor, midFor } from '../src/bnn/pcp.js'
 

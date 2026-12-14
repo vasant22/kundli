@@ -1,5 +1,5 @@
-// allchart.js — "All Chart" PNG export (user request 2026-10-07).
-// Builds ONE wide SVG (1680×1080): the chart the user is viewing (current
+// allchart.js — "All Chart" PNG export (2026-10-07).
+// Builds ONE wide SVG (1680×1080): the chart being viewed (current
 // north/south style, with the transit ring) on the left; on the right the two
 // combination views currently open in the browser (bhava tab + planet tab) and
 // the running dhasa/bhukthi/andhiram strip. The page rasterizes this SVG to a
@@ -152,7 +152,7 @@ export function buildAllChartSvg(values) {
       while (cells.length < 1 + maxLen) cells.push({ t: '' })
       rows.push(cells)
     }
-    // combo tables enlarged (user 2026-10-07e): use the right-hand space, easier to read
+    // combo tables enlarged (2026-10-07e): use the right-hand space, easier to read
     const colW = Math.min(150, Math.floor((800 - 58) / maxLen))
     ty = tableBlock(svg, RX, ty, { title: `BHAVA COMBINATION — ${bhavaTab === '1579' ? '1-5-7-9' : '1-5-9'} — ${mode}`, colWidths: [58, ...Array(maxLen).fill(colW)], rows, rowH: 31, fontSize: 16 })
   }

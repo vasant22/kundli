@@ -1,8 +1,8 @@
-// pcp-ui.js — the "Special Transit" section for the BNN page (legacy PCP).
+// pcp-ui.js — the "Special Transit" section for the BNN page.
 // Renders: transit-group tabs (All / Rahu-Kethu / Saturn-Guru), the birth
 // planet picker, ●1579/●159, a start/end range, a Find button, and the
 // per-transit-planet result tables (PLANET | DATE | ASPECT | RETRO).
-// Engine: pcp.js (calibrated 15/15 against the legacy Mars table).
+// Engine: pcp.js (checked 15/15 on the test tables).
 import { t } from '../i18n.js'
 import { wallTimeToUtc } from '../timeutil.js'
 import { computeSpecialTransit } from './pcp.js'
@@ -29,9 +29,9 @@ const CONST_NAME = {
 }
 
 const pad = (n) => String(n).padStart(2, '0')
-// Legacy date display: the shown date = date(crossing + 12h) — the old
-// software's day runs noon→noon, so a crossing after noon shows on the
-// next day. Verified against the legacy screens (2026-10-09).
+// Date display: the shown date = date(crossing + 12h) — the day is taken as
+// running noon→noon, so a crossing after noon shows on the
+// next day. Checked on 2026-10-09.
 const PCP_DATE_SHIFT_MS = 12 * 3600 * 1000
 const dateMsToWall = (ms, zone) => {
   try {
@@ -197,7 +197,7 @@ export function buildSpecialTransitSection(values, opts) {
     return pl && pl.retro ? '#' : ''
   }
   const renderChain = (st) => {
-    // All-Planets = ONE chain, the traditional layout: PLANET | DATE | ASPECT | RETRO
+    // All-Planets = ONE chain in a single table: PLANET | DATE | ASPECT | RETRO
     const birthCode = CODE[values.stBirth || 'sun']
     const segs = []
     for (const p of st) for (const seg of p.segments || []) segs.push({ key: p.key, seg })

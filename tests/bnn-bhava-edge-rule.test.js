@@ -3,7 +3,7 @@
 // जिस ग्रह का भाव-प्रतिशत (0.942 वाला) ऋणात्मक हो — यानी वह भाव के अंतिम ~5.8% में हो
 // (24° भाव → 1°24′, 30° → 1°45′, 34° → 1°58′) — वह BHAVA तालिका में अगले भाव में;
 // प्रतिशत = 100 × (1 − |d|/(0.942 × W_पुराना)), |d| = अगली संधि तक की दूरी।
-// सर के software से पक्का: Natal BHAVA (Coimbatore 31-12-1977 12:00) — शनि 0.52° पहले → भाव 6;
+// जाँच-कुंडली पर पक्का: Natal BHAVA (Coimbatore 31-12-1977 12:00) — शनि 0.52° पहले → भाव 6;
 // गोचर BHAVA (31-10-2026 07:21) — सूर्य 1°33′ पहले (भाव 33°28′) → भाव 8 (tests/bnn-transit-combos.test.js)।
 // कक्षा का "1°" (पाठ 89) इसका सरल रूप है। 1.0.8 में सीमा 1° की गई थी — वह 1.0.9 में वापस।
 // SPECIAL और PLANET तालिकाओं पर यह नियम नहीं लगता — नीचे उसकी भी जाँच है।
@@ -30,7 +30,7 @@ const cusps = cuspDeg.map(([s, d]) => ({ longitude: (S[s] - 1) * 30 + dm(d) }))
 const SH = { sun: 'SUN', moon: 'MOO', mars: 'MAR', mercury: 'MER', jupiter: 'JUP', venus: 'VEN', saturn: 'SAT', rahu: 'RAH', ketu: 'KET' }
 const names = (list) => list.map((e) => (e.type === 'aspect' ? e.label : SH[e.key] + (e.natalRetro && e.key !== 'rahu' && e.key !== 'ketu' ? '#' : '')))
 
-describe('राउंड 64 — भाव-सीमा का नियम (Natal BHAVA, सर के software से)', () => {
+describe('राउंड 64 — भाव-सीमा का नियम (Natal BHAVA, जाँच-कुंडली से)', () => {
   it('COMBO_SETTINGS.bhavaEdgeRule चालू है', () => {
     expect(COMBO_SETTINGS.bhavaEdgeRule).toBe(true)
   })
@@ -64,7 +64,7 @@ describe('राउंड 64 — भाव-सीमा का नियम (Nat
     expect(sat.distance).toBeCloseTo(0.52, 1)
   })
 
-  it('SPECIAL तालिका अब भी शनि को भाव 5 में दिखाती है (नियम वहाँ नहीं — सर से मिलान बाक़ी)', () => {
+  it('SPECIAL तालिका अब भी शनि को भाव 5 में दिखाती है (नियम वहाँ नहीं — मिलान बाक़ी)', () => {
     const sp = specialTables(natal, cusps, 'AP')
     expect(sp.rows.saturn.sitsAt).toBe(5)
   })

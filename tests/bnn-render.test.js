@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { ageYMD, buildBnnChart, cuspText, degDot, exchangeLabel, planetRowOrder, planetText, weekdayEN } from '../src/bnn/render.js'
 
-// The reference chart's values (docs/bnn-guide.txt भाग 5).
+// The test chart's values (भाग 5).
 const CUSPS = [
   { n: 1, rashi: 4, degInSign: 12.8835 }, { n: 2, rashi: 5, degInSign: 10.9 },
   { n: 3, rashi: 6, degInSign: 11.5167 }, { n: 4, rashi: 7, degInSign: 12.8667 },
@@ -67,7 +67,7 @@ describe('BNN Phase 2b — chart drawing', () => {
     expect(exchangeLabel([['mercury', 'saturn']])).toBe('MERCURY<>SATURN')
   })
 
-  it('planet row order: female swaps Jupiter ⇄ Venus (BNN jeeva karaka — user, 2026-10-08)', () => {
+  it('planet row order: female swaps Jupiter ⇄ Venus (BNN jeeva karaka — 2026-10-08)', () => {
     expect(planetRowOrder('male')).toEqual(['jupiter', 'sun', 'moon', 'mars', 'mercury', 'venus', 'saturn', 'rahu', 'ketu'])
     expect(planetRowOrder('female')).toEqual(['venus', 'sun', 'moon', 'mars', 'mercury', 'jupiter', 'saturn', 'rahu', 'ketu'])
     expect(planetRowOrder(undefined)).toEqual(planetRowOrder('male'))
@@ -86,7 +86,7 @@ describe('BNN Phase 2b — chart drawing', () => {
     // Leo cell: cusp first, then entries sorted by degree (ASC included)
     const leo = svg.querySelector('[data-rashi="4"]')
     const texts = [...leo.querySelectorAll('text')].map((t) => t.textContent)
-    expect(texts).not.toContain('01 12.53')   // user 2026-10-20: लग्न-खाने में '01 …' नहीं
+    expect(texts).not.toContain('01 12.53')   // 2026-10-20: लग्न-खाने में '01 …' नहीं
     expect(texts).toContain('RAH 07.10')
     expect(texts).toContain('ASC 12.53')
     expect(texts).toContain('JUP# 15.30')
@@ -107,10 +107,10 @@ describe('BNN Phase 2b — chart drawing', () => {
     // cusp 1 ⇢ house 1 (the lagna sign's region, Leo)
     const h1 = svg.querySelector('[data-house="1"]')
     const texts = [...h1.querySelectorAll('text')].map((t) => t.textContent)
-    // User 2026-10-19: the NORTH chart labels houses by their RASHI number
+    // 2026-10-19: the NORTH chart labels houses by their RASHI number
     // (fixed houses, rotating signs) — bhava 1 = lagna sign = Leo = 05.
     expect(texts).toContain('05 12.53')
-    // user 2026-10-19: ASC पंक्ति उत्तर चार्ट में नहीं (राशि+डिग्री पहले से)
+    // 2026-10-19: ASC पंक्ति उत्तर चार्ट में नहीं (राशि+डिग्री पहले से)
     expect(texts).not.toContain('ASC 12.53')
     expect(svg.textContent).toContain('SHUKLA - SHASHTHI')
   })
@@ -135,7 +135,7 @@ describe('BNN Phase 2b — chart drawing', () => {
       ds.push(x2 - x1)
       expect(y1).toBe(180) // starts exactly ON the cell's top edge (border-to-border)
       expect(x2).toBe(360) // ends exactly ON the cell's right edge
-      // same colour + thickness as the grid box itself (user, 2026-10-08)
+      // same colour + thickness as the grid box itself (2026-10-08)
       expect(line.getAttribute('stroke')).toBe('#5a3410')
       expect(line.getAttribute('stroke-width')).toBe('1.4')
       expect(line.getAttribute('stroke-linecap')).toBeNull() // no round caps
@@ -159,7 +159,7 @@ describe('BNN Phase 2b — chart drawing', () => {
     expect(south.textContent).toContain('SAT# 16.52')
     expect(south.textContent).toContain('VEN# 13.59')
     expect(south.textContent).toContain('ASC 28.01')
-    // the transit LAGNA stands out in its own colour (user, 2026-10-08)
+    // the transit LAGNA stands out in its own colour (2026-10-08)
     const ring = [...south.querySelector('.transit-ring').querySelectorAll('text')].map((t) => ({ text: t.textContent, fill: t.getAttribute('fill') }))
     expect(ring.find((r) => r.text.startsWith('ASC')).fill).toBe('#1565c0')
     expect(ring.find((r) => r.text.startsWith('SAT')).fill).toBe('#700000')
@@ -180,7 +180,7 @@ describe('BNN Phase 2b — chart drawing', () => {
   })
 })
 
-// User 2026-10-19 (hover helpers on /bnn/): every planet label/cell must carry
+// 2026-10-19 (hover helpers on /bnn/): every planet label/cell must carry
 // data-pl, every bhava row label data-lord, and the chart's cusp/planet texts
 // must carry data-bh / data-pl + data-house so tips.js can wire the arrows.
 describe('hover metadata (2026-10-19)', () => {
