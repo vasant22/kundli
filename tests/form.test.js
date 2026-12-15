@@ -6,57 +6,66 @@
 // Run with: npm test
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-// The heavy WASM chart engine is mocked in these UI tests — the real
-// calculations are covered by tests/astro.test.js (Node + real WASM).
-vi.mock('../src/astro.js', () => ({
-  initEphemeris: vi.fn(async () => ({})),
-  computeKundli: vi.fn(() => ({
-    jd: 2448026.875,
-    ayanamsa: 23.72255,
-    ascendant: {
-      key: 'asc', name: 'Ascendant', short: 'Asc', longitude: 157.037, rashi: 5,
-      degInSign: 7.037, nakshatra: 12, pada: 3, speed: 0, retro: false,
-      rashiLord: 'mercury', house: 1,
-    },
-    planets: [
-      { key: 'sun', name: 'Sun', short: 'Su', longitude: 30.5498, rashi: 1, degInSign: 0.5498, nakshatra: 3, pada: 2, speed: 0.96, retro: false, rashiLord: 'venus', house: 9 },
-      { key: 'moon', name: 'Moon', short: 'Mo', longitude: 271.8937, rashi: 9, degInSign: 1.8937, nakshatra: 21, pada: 2, speed: 12.3, retro: false, rashiLord: 'saturn', house: 5 },
-      { key: 'rahu', name: 'Rahu', short: 'Ra', longitude: 287.62, rashi: 9, degInSign: 17.62, nakshatra: 22, pada: 1, speed: -0.053, retro: true, rashiLord: 'saturn', house: 5 },
-      { key: 'ketu', name: 'Ketu', short: 'Ke', longitude: 107.62, rashi: 3, degInSign: 17.62, nakshatra: 9, pada: 1, speed: -0.053, retro: true, rashiLord: 'moon', house: 11 },
-    ],
-    chalit: {
-      houseSigns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-      houses: { sun: 9, moon: 5, rahu: 5, ketu: 11 },
-    },
-  })),
-  navamsaKundli: vi.fn((k) => ({
-    ascendant: { ...k.ascendant, rashi: 11, degInSign: 17.04, house: 1 },
-    planets: k.planets.map((p) => ({
-      ...p,
-      rashi: (p.rashi + 1) % 12,
-      degInSign: (p.degInSign * 9) % 30,
-      house: ((p.rashi + 1 - 11 + 12) % 12) + 1,
+// In these UI tests the chart-factory functions (computeKundli, navamsaKundli,
+// computeVimshottari) are mocked; the rest of astro.js — including the real
+// initEphemeris() WASM used by the detailed-phal section — stays real.
+vi.mock('../src/astro.js', async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    computeKundli: vi.fn(() => ({
+      jd: 2448026.875,
+      ayanamsa: 23.72255,
+      ascendant: {
+        key: 'asc', name: 'Ascendant', short: 'Asc', longitude: 157.037, rashi: 5,
+        degInSign: 7.037, nakshatra: 12, pada: 3, speed: 0, retro: false,
+        rashiLord: 'mercury', house: 1,
+      },
+      planets: [
+        { key: 'sun', name: 'Sun', short: 'Su', longitude: 30.5498, rashi: 1, degInSign: 0.5498, nakshatra: 3, pada: 2, speed: 0.96, retro: false, rashiLord: 'venus', house: 9 },
+        { key: 'moon', name: 'Moon', short: 'Mo', longitude: 271.8937, rashi: 9, degInSign: 1.8937, nakshatra: 21, pada: 2, speed: 12.3, retro: false, rashiLord: 'saturn', house: 5 },
+        { key: 'mars', name: 'Mars', short: 'Ma', longitude: 324.5152, rashi: 10, degInSign: 24.5152, nakshatra: 25, pada: 2, speed: 0.74, retro: false, rashiLord: 'saturn', house: 6 },
+        { key: 'mercury', name: 'Mercury', short: 'Me', longitude: 14.3023, rashi: 0, degInSign: 14.3023, nakshatra: 2, pada: 1, speed: -0.13, retro: true, rashiLord: 'mars', house: 8 },
+        { key: 'jupiter', name: 'Jupiter', short: 'Ju', longitude: 75.7923, rashi: 2, degInSign: 15.7923, nakshatra: 6, pada: 3, speed: 0.19, retro: false, rashiLord: 'mercury', house: 10 },
+        { key: 'venus', name: 'Venus', short: 'Ve', longitude: 348.9499, rashi: 11, degInSign: 18.9499, nakshatra: 27, pada: 1, speed: 1.14, retro: false, rashiLord: 'jupiter', house: 7 },
+        { key: 'saturn', name: 'Saturn', short: 'Sa', longitude: 271.5257, rashi: 9, degInSign: 1.5257, nakshatra: 21, pada: 2, speed: -0.017, retro: true, rashiLord: 'saturn', house: 5 },
+        { key: 'rahu', name: 'Rahu', short: 'Ra', longitude: 287.62, rashi: 9, degInSign: 17.62, nakshatra: 22, pada: 1, speed: -0.053, retro: true, rashiLord: 'saturn', house: 5 },
+        { key: 'ketu', name: 'Ketu', short: 'Ke', longitude: 107.62, rashi: 3, degInSign: 17.62, nakshatra: 9, pada: 1, speed: -0.053, retro: true, rashiLord: 'moon', house: 11 },
+      ],
+      chalit: {
+        houseSigns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        houses: { sun: 9, moon: 5, mars: 6, mercury: 8, jupiter: 10, venus: 7, saturn: 5, rahu: 5, ketu: 11 },
+      },
     })),
-  })),
-  computeVimshottari: vi.fn(() => {
-    const Y = 365.25 * 86400000
-    const seq = ['sun', 'moon', 'mars', 'rahu', 'jupiter', 'saturn', 'mercury', 'ketu', 'venus']
-    let t = Date.UTC(1990, 4, 15, 9, 0, 0)
-    const mahadashas = []
-    for (let n = 0; n < 10; n++) {
-      const key = seq[n % 9]
-      const next = t + (n === 0 ? 3.65 : 10) * Y
-      mahadashas.push({ key, fromMs: t, toMs: next, fullStartMs: t })
-      t = next
-    }
-    const antardashas = seq.map((key, i) => ({
-      key,
-      fromMs: Date.UTC(2000 + i, 0, 1),
-      toMs: Date.UTC(2001 + i, 0, 1),
-    }))
-    return { mahadashas, currentIdx: 1, antardashas, currentAdIdx: 0 }
-  }),
-}))
+    navamsaKundli: vi.fn((k) => ({
+      ascendant: { ...k.ascendant, rashi: 11, degInSign: 17.04, house: 1 },
+      planets: k.planets.map((p) => ({
+        ...p,
+        rashi: (p.rashi + 1) % 12,
+        degInSign: (p.degInSign * 9) % 30,
+        house: ((p.rashi + 1 - 11 + 12) % 12) + 1,
+      })),
+    })),
+    computeVimshottari: vi.fn(() => {
+      const Y = 365.25 * 86400000
+      const seq = ['sun', 'moon', 'mars', 'rahu', 'jupiter', 'saturn', 'mercury', 'ketu', 'venus']
+      let t = Date.UTC(1990, 4, 15, 9, 0, 0)
+      const mahadashas = []
+      for (let n = 0; n < 10; n++) {
+        const key = seq[n % 9]
+        const next = t + (n === 0 ? 3.65 : 10) * Y
+        mahadashas.push({ key, fromMs: t, toMs: next, fullStartMs: t })
+        t = next
+      }
+      const antardashas = seq.map((key, i) => ({
+        key,
+        fromMs: Date.UTC(2000 + i, 0, 1),
+        toMs: Date.UTC(2001 + i, 0, 1),
+      }))
+      return { mahadashas, currentIdx: 1, antardashas, currentAdIdx: 0 }
+    }),
+  }
+})
 
 beforeAll(async () => {
   document.body.innerHTML = '<div id="app"></div>'
@@ -561,6 +570,13 @@ describe('Phase 14 — corrections & additions (D9, Chalit, Dasha, PDF)', () => 
     expect(document.querySelector('h2.summary-title')).toBeTruthy()
     expect(document.querySelector('.summary-note.summary-note-ok')).toBeTruthy()
     expect(document.querySelector('.footer-credit-line')).toBeTruthy()
+
+    // विस्तृत फलादेश का section असली रास्ते से बनता है (mock चार्ट + असली ephemeris) —
+    // नीचे error-note नहीं आना चाहिए.
+    await vi.waitFor(() => {
+      expect(document.querySelector('#phal-online .phal')).toBeTruthy()
+    }, { timeout: 8000 })
+    expect(document.querySelector('#phal-online').textContent).not.toContain('फलादेश यहाँ नहीं खुल सका')
   })
 })
 
