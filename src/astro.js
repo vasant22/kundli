@@ -89,8 +89,8 @@ export function sunMoonLongitudes(swe, jd) {
 }
 
 // Tropical (sayana) Sun longitude — the Panchang's Ritu (season) is reckoned
-// on the tropical sun by the reference sites (boundaries 330°/30°/90°/…°).
-// Verified empirically over 12 boundary dates in 2026 (see formulas doc §10).
+// on the tropical sun (boundaries 330°/30°/90°/…°).
+// Checked over 12 boundary dates in 2026.
 export function sunSayanaLongitude(swe, jd) {
   const r = swe.calc_ut(jd, swe.SE_SUN, swe.SEFLG_SWIEPH)
   return ((r[0] % 360) + 360) % 360

@@ -1,16 +1,14 @@
 // mangaldosha.js — Mangal Dosha (Kuja Dosha) check.
 //
-// Rules calibrated (2026-09-29) against the reference calculator on ~35
-// person-charts (all house positions cross-checked with our own engine):
+// Rules checked (2026-09-29) on ~35 person-charts (all house positions
+// cross-checked with our own engine):
 //   • Mars in houses 1, 4, 7, 8, 12 counted from the Lagna → dosha from Lagna;
 //     counted from the Moon → dosha from the Moon.
-//   • The 2nd house is NOT counted by the reference implementation (verified
-//     with dedicated probe charts) although some traditions include it —
-//     documented in tests/MATCH_VALIDATION.md.
+//   • The 2nd house is NOT counted here (checked with dedicated probe
+//     charts) although some traditions include it.
 //   • Severity: "Low" when present in only one of the two charts (Lagna or
 //     Moon), "High" when present in both. "Not manglik" otherwise.
-//   • Cancellations are surfaced as NOTES (the status itself stays as-is,
-//     exactly like the reference calculator):
+//   • Cancellations are surfaced as NOTES (the status itself stays as-is):
 //       – both partners having the dosha (traditional mutual cancellation);
 //       – Mars in its own sign (Mesha/Vrishchik) or exaltation (Makar) —
 //         shown as a traditional nivaran note only.

@@ -2,19 +2,18 @@
 //
 // Implements (for a place + local date, sidereal Lahiri, sunrise-anchored):
 //   - Tithi, Nakshatra, Yoga, Karana with exact end moments (bisection) and the
-//     reference display rules: the element(s) running from today's sunrise,
+//     display rules: the element(s) running from today's sunrise,
 //     one or two entries; ends after midnight but before the next sunrise are
 //     written in "hours past midnight" notation (e.g. 27:20:03 — see
 //     formatLocalTimeSlipped); if the first entry's end lies past the next
-//     sunrise the reference shows "upto Full Night" (fullNight flag).
+//     sunrise it is shown as "upto Full Night" (fullNight flag).
 //   - Vaar (from the civil weekday of the sunrise date).
 //   - Vikram / Shaka / Kali Samvat + Samvatsara name (60-year cycle).
-//   - Pravishte / Gate (Bengali solar day-count; rule in the formulas doc §8).
+//   - Pravishte / Gate (Bengali solar day-count; rule at computePravishte).
 //   - Amanta & Purnimanta lunar months (incl. Adhika) + Ritu.
 //   - Moon sign and day duration.
 //
-// All formulas + sources: docs/PANCHANG_FORMULAS.md. Hindi/English labels are
-// applied by the UI via i18n (Panchang Phase 6).
+// Hindi/English labels are applied by the UI via i18n (Panchang Phase 6).
 
 import { computeDayTimes, formatLocalTime, formatLocalTimeSlipped, nextRiseSet, jdToLocal } from './sunrise.js'
 import { sunMoonLongitudes, sunSayanaLongitude, computeKundli } from './astro.js'
@@ -90,9 +89,9 @@ function elementEnd(swe, fn, arc, jd) {
 }
 
 // Collect limb entries for the window (sunrise → next sunrise).
-// Rules verified against AstroSage (see header): at most TWO entries per limb
-// (one or two as applicable — the reference caps it at two, e.g. three karana
-// ends can fall inside a day but only the first two are shown). Returns an
+// Display rule: at most TWO entries per limb
+// (one or two as applicable — e.g. three karana ends can fall inside a day
+// but only the first two are shown). Returns an
 // array of { index, endJd, endText, fullNight }.
 function limbEntries(swe, fn, arc, sunriseJD, nextSunriseJD, offsetMinutes, dateParts, max = 2) {
   const out = []
@@ -127,7 +126,7 @@ function limbEntries(swe, fn, arc, sunriseJD, nextSunriseJD, offsetMinutes, date
 // --- karana numbering -------------------------------------------------------
 // Half-tithi number n (1..60 from Shukla Pratipada 1st half) → name index.
 // 0..6 = movable cycle (Bava…Vishti), 7 Shakuni, 8 Chatushpada, 9 Naga,
-// 10 Kimstughna. Verified against AstroSage fixtures (e.g. #49 Vanij, #50
+// 10 Kimstughna. Checked on fixture dates (e.g. #49 Vanij, #50
 // Vishti, #35 Vanij, #36 Vishti).
 export function karanaIndexOf(n) {
   if (n === 1) return 10
@@ -150,7 +149,7 @@ function sunriseAfter(swe, jd, opts) {
 
 // The Hindu lunar new year (Chaitra Shukla Pratipada as displayed): the first
 // sunrise after the Chaitra new moon (new moon with Sun in Meena).
-// Verified: 2024 → Apr 9, 2025 → Mar 30, 2026 → Mar 20 (AstroSage flips).
+// Checked: 2024 → Apr 9, 2025 → Mar 30, 2026 → Mar 20.
 function hinduYearStart(swe, year, offsetMinutes, opts) {
   let jd = swe.julday(year, 2, 1, 0) - offsetMinutes / 60 / 24
   for (let i = 0; i < 5; i++) {
@@ -170,7 +169,7 @@ function computeSamvat(swe, year, month, day, offsetMinutes, opts) {
   const dateJD = swe.julday(year, month, day, 12) - offsetMinutes / 60 / 24
   const shaka = start && dateJD >= start ? year - 78 : year - 79
   // Vikram increments on the first sunrise after the Phalguna full moon
-  // (verified: 2024 Mar 26, 2025 Mar 15, 2026 Mar 4, 2027 Mar 23).
+  // (checked: 2024 Mar 26, 2025 Mar 15, 2026 Mar 4, 2027 Mar 23).
   const vikram = vStart && dateJD >= vStart ? year + 57 : year + 56
   const idx = ((shaka + 12) % 60) || 60
   return {
@@ -182,8 +181,7 @@ function computeSamvat(swe, year, month, day, offsetMinutes, opts) {
 }
 
 // First sunrise after the last full moon before the Chaitra new moon
-// (= the first day of Purnimanta Chaitra — the Vikram new-year day shown by
-// the reference; see the formulas doc §6).
+// (= the first day of Purnimanta Chaitra — the usual Vikram new-year day).
 function vikramYearStart(swe, year, offsetMinutes, opts) {
   const nm = chaitraNewMoon(swe, year, offsetMinutes)
   if (!nm) return null
@@ -248,9 +246,9 @@ function monthsFor(swe, dateJD, sankrantiAfterJD) {
 //   Δ ≥ 31 → the sankranti date shows day 1 (values may reach 32)
 //   Δ ≤ 30 → the sankranti date continues the old count (Δ+1, usually 30/31);
 //            the next day is 2, then 3, 4, …
-// Verified against Drik 2026–2027 (incl. the 32-day months). AstroSage shows
-// the same content except a one-day "2" repeat (2026 Srabon) and a glitch on
-// 16–17 Jul 2027 — documented in docs/PANCHANG_FORMULAS.md §8.
+// Checked on 2026–2027 dates (incl. the 32-day months). Two one-day edge
+// cases (a "2" repeat in 2026 Srabon; 16–17 Jul 2027) can differ between
+// published panchang tables.
 export function computePravishte(swe, year, month, day, offsetMinutes) {
   const dayNum = (jd) => {
     const d = jdToLocal(swe, jd, offsetMinutes)
@@ -312,13 +310,13 @@ export function computePanchang(swe, opts) {
 
   const samvat = computeSamvat(swe, year, month, day, offsetMinutes, opts)
   const pravishte = computePravishte(swe, year, month, day, offsetMinutes)
-  // Month naming is evaluated at SUNRISE (sunrise-anchored, matches the
-  // reference: e.g. 15-Jun-2026 still shows the Adhika month although the new
-  // moon falls later that morning).
+  // Month naming is evaluated at SUNRISE (sunrise-anchored, as usual:
+  // e.g. 15-Jun-2026 still shows the Adhika month although the new moon
+  // falls later that morning).
   const months = monthsFor(swe, sunriseJD, sankrantiAfter)
 
   // ritu — tropical (sayana) Sun at sunrise; boundaries at 330°/30°/…° (60° steps).
-  // Verified against the reference on 12 boundary dates in 2026 (doc §10).
+  // Checked on 12 boundary dates in 2026.
   const sayana = sunSayanaLongitude(swe, sunriseJD)
   const ritu = Math.floor(((sayana + 30) % 360) / 60)
   const moonSign = Math.floor(angles.moon(swe, sunriseJD) / 30)

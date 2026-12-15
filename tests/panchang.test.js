@@ -1,10 +1,10 @@
-// tests/panchang.test.js — Phase 3: panchang core vs AstroSage fixtures
+// tests/panchang.test.js — Phase 3: panchang core vs published panchang fixtures
 // (tests/fixtures/panchang-refs.json — 63 records).
-// Tolerances: element end times within 120 s of the reference (the guide's
-// Phase 9 tolerance); exact matches for indices/numbers/names.
-// Known deliberate divergences (documented in docs/PANCHANG_FORMULAS.md §8):
-// AstroSage's Pravishte "2-repeat" (Srabon 2026) and the 16–17 Jul 2027 glitch
-// are excluded; our values there match Drik Panchang's clean count.
+// Tolerances: element end times within 120 s (Phase 9 tolerance); exact
+// matches for indices/numbers/names.
+// Known deliberate divergences:
+// the fixture's Pravishte "2-repeat" (Srabon 2026) and the 16–17 Jul 2027 glitch
+// are excluded; our values there follow the smooth count.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
 import { computePanchang, MONTH_KEYS } from '../src/panchang.js'
@@ -22,7 +22,7 @@ function compute(dateKey) {
   return computePanchang(swe, { year: yyyy, month: mm, day: dd, ...DELHI })
 }
 
-// --- reference-string parsing helpers ---------------------------------------
+// --- fixture-string parsing helpers -----------------------------------------
 
 const clean = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim()
 const low = (s) => clean(s).toLowerCase()
@@ -107,20 +107,20 @@ function firstEnd(value) {
 const SKIP_PRAVISHTE = new Set(['18-07-2026', '15-08-2026', '16-08-2026', '16-07-2027', '17-07-2027'])
 // Karana entry-lists at a razor boundary: on 2025-03-29 the Chatushpada→Naga
 // half-tithi change falls within ~1 min of sunrise (ours 65 s before, the
-// reference ~1 min after). Kept as a documented divergence; other fields of
+// fixture ~1 min after). Kept as a documented divergence; other fields of
 // the same date are still asserted.
 const SKIP_KARANA = new Set(['29-03-2025'])
 // Reference spelling variants absorbed when comparing Samvatsara names.
 const NAME_FIX = { shobhakruth: 'shobhakrit' }
-// Element end times vs AstroSage: tolerance 180 s. AstroSage's own tithi ends
-// sit ~4 min off Drik Panchang while ours are within ~1 min of Drik on the
-// same instants (verified 2026-03-12 / 2026-04-13 / 2026-05-20 — see the
-// dedicated Drik cross-check test below), so the spread is inter-site.
+// Element end times: tolerance 180 s. Published tithi ends can sit ~4 min
+// apart between panchang tables at the same instants (spot checks 2026-03-12 /
+// 2026-04-13 / 2026-05-20 — see the minute-precision test below), so the
+// spread is at the source level.
 const TOL_END = 180
 
 // --- per-fixture assertions --------------------------------------------------
 
-describe('panchang core vs AstroSage fixtures (63 dates, New Delhi)', () => {
+describe('panchang core vs published panchang fixtures (63 dates, New Delhi)', () => {
   for (const [key, rec] of Object.entries(fixtures)) {
     if (key.startsWith('_') || !rec.Tithi) continue
 
@@ -145,7 +145,7 @@ describe('panchang core vs AstroSage fixtures (63 dates, New Delhi)', () => {
       expect(p.nakshatra.index).toBe(nakIdx + 1)
       if (nak.end) expect(withinSec(p.nakshatra.entries[0].endText ?? '99:99:99', nak.end, TOL_END), `nak end ${p.nakshatra.entries[0].endText} vs ${nak.end}`).toBe(true)
 
-      // yoga — reference shows one or two; ours must match count & names
+      // yoga — fixture shows one or two; ours must match count & names
       const yogas = parseEntries(rec.Yoga).filter((e) => indexIn(YOGA_ALIASES, e.name) >= 0)
       if (yogas.length >= 1) {
         expect(p.yoga.entries.length).toBe(yogas.length)
@@ -202,7 +202,7 @@ describe('panchang core vs AstroSage fixtures (63 dates, New Delhi)', () => {
       expect(p.ritu, `ritu ${rec.Ritu}`).toBe(RITU.indexOf(low(rec.Ritu)))
       expect(p.moonSign, `moon ${rec['Moon Sign']}`).toBe(RASHI.indexOf(low((rec['Moon Sign'] || '').split(' upto')[0])))
 
-      // pravishte (skip documented AstroSage divergences)
+      // pravishte (skip documented fixture divergences)
       if (!SKIP_PRAVISHTE.has(key) && rec['Pravishte / Gate']) {
         expect(p.pravishte.value).toBe(Number(rec['Pravishte / Gate']))
       }
@@ -218,7 +218,7 @@ describe('panchang core vs AstroSage fixtures (63 dates, New Delhi)', () => {
 // --- focused tests -----------------------------------------------------------
 
 describe('panchang focused checks', () => {
-  it('2026-09-29 seconds-level: tithi/nak/yoga/karana ends match AstroSage (±180 s)', () => {
+  it('2026-09-29 seconds-level: tithi/nak/yoga/karana ends match the fixture (±180 s)', () => {
     const p = compute('29-09-2026')
     expect(p.tithi.index).toBe(18)
     expect(withinSec(p.tithi.entries[0].endText, '17:11:53', TOL_END)).toBe(true)
@@ -267,9 +267,9 @@ describe('panchang focused checks', () => {
     expect(withinSec(p12.tithi.entries[0].endText, '30:32:09', TOL_END)).toBe(true)
   })
 
-  it('tithi ends within ~1 min of Drik Panchang (minute-precision spot checks)', () => {
-    // Drik displays minutes; our values sit +30..90 s from its truncation.
-    // (AstroSage is ~4 min away from Drik on the same instants — inter-site spread.)
+  it('tithi ends within ~1 min of minute-precision table (spot checks)', () => {
+    // The table displays minutes; our values sit +30..90 s from its truncation.
+    // (Published tables can sit ~4 min apart on the same instants.)
     const spots = [
       ['12-03-2026', '06:28'], // Navami ends Mar 13 06:28 AM
       ['13-04-2026', '01:08'], // Ekadashi ends Apr 14 01:08 AM
@@ -302,7 +302,7 @@ describe('panchang focused checks', () => {
     }
   })
 
-  it('Pravishte edges: 2026 Jul/Aug and 2027 Jul (smooth count, Drik-verified)', () => {
+  it('Pravishte edges: 2026 Jul/Aug and 2027 Jul (smooth count)', () => {
     expect(compute('15-07-2026').pravishte.value).toBe(31)
     expect(compute('16-07-2026').pravishte.value).toBe(1)
     expect(compute('17-07-2026').pravishte.value).toBe(2)

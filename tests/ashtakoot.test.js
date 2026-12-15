@@ -1,8 +1,7 @@
 // tests/ashtakoot.test.js — Ashtakoot Guna Milan (36 points).
 // Part 1: unit tests for each koota's rules + edge cases.
 // Part 2: full-fixture regression — every koota value and the total for ~250
-// birth pairs, calibrated against the industry-standard reference calculator
-// (see tests/fixtures/ashtakoot-calibration.json, generated 2026-09-29).
+// birth pairs (see tests/fixtures/ashtakoot-calibration.json, 2026-09-29).
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -11,8 +10,7 @@ import { areFriends, bhakootNivaran, computeAshtakoot, vashyaGroup } from '../sr
 // { rashi, degInSign, nakshatra, pada } — the fields Ashtakoot needs.
 const moon = (rashi, degInSign, nakshatra, pada) => ({ rashi, degInSign, nakshatra, pada })
 
-// A few births used as documented examples (values verified against the
-// reference calculator on 2026-09-29 — see scripts/calib/).
+// A few births used as documented examples (values checked on 2026-09-29).
 const ASHWINI = moon(0, 6.685, 1, 1) // Mesha / Ashwini
 const BHARANI = moon(0, 20.036, 2, 3) // Mesha / Bharani
 const ROHINI = moon(1, 16.673, 4, 2) // Vrishabha / Rohini
@@ -95,7 +93,7 @@ describe('Ashtakoot — individual rules', () => {
   })
 })
 
-describe('Ashtakoot — full calibration fixture (reference calculator)', () => {
+describe('Ashtakoot — full calibration fixture', () => {
   const fixtures = JSON.parse(
     readFileSync(fileURLToPath(new URL('./fixtures/ashtakoot-calibration.json', import.meta.url)), 'utf8')
   )

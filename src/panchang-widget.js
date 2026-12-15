@@ -58,7 +58,7 @@ function limbText(entries, nameFn) {
   return entries.map((e, i) => {
     const end = e.fullNight ? t('panchang.fullNight') : e.endText
     // Hindi puts the particle after the time ("17:10:44 तक"), English before it
-    // ("upto 17:10:44") — matching the reference layouts in both languages.
+    // ("upto 17:10:44") — both language layouts read the same way.
     return lang === 'en'
       ? `${nameFn(e, i)} upto ${end}`
       : `${nameFn(e, i)} — ${end} तक`

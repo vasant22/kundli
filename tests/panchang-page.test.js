@@ -90,7 +90,7 @@ describe('renderSections (Hindi, 2026-09-29)', () => {
     expect(rowValue(out, 'मास अमांत')).toBe('भाद्रपद / Bhadrapada')
   })
 
-  it('muhurat sections (labels bilingual, reference values)', () => {
+  it('muhurat sections (labels bilingual, fixture values)', () => {
     expect(rowValue(out, 'राहु काल / Rahu Kaal')).toMatch(/15:10:\d\d से 16:40:\d\d तक/)
     expect(rowValue(out, 'गुलिक काल / Gulika Kaal')).toMatch(/12:11:\d\d से 13:4\d:\d\d तक/)
     expect(rowValue(out, 'कंटक / मृत्यु / Kantaka / Mrityu')).toMatch(/07:00:\d\d से 07:48:\d\d तक/)

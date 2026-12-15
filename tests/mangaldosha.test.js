@@ -1,5 +1,5 @@
 // tests/mangaldosha.test.js — Mangal Dosha (Kuja Dosha) checks.
-// Verified against the reference calculator on calibrated charts (2026-09-29):
+// Checked on calibrated charts (2026-09-29):
 // houses 1,4,7,8,12 from Lagna and from Moon; "low" when one chart, "high"
 // when both; no 2nd house.
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -19,7 +19,7 @@ describe('Mangal Dosha — logic (mocks)', () => {
     // 4th from lagna, 9th from moon → low, from lagna only
     const a = checkMangalDosha(mockKundli(4, 1, 5))
     expect(a).toMatchObject({ present: true, fromLagna: true, fromMoon: false, severity: 'low' })
-    // 2nd from lagna is NOT a dosha house (verified against the reference)
+    // 2nd from lagna is NOT a dosha house (checked)
     const b = checkMangalDosha(mockKundli(2, 0, 10))
     expect(b.present).toBe(false)
     // both charts hit → high
@@ -46,7 +46,7 @@ describe('Mangal Dosha — real calibrated charts (engine)', () => {
     swe = await initEphemeris()
   }, 30000)
 
-  // local (IST) birth → kundli, matching scripts/calib/births.json
+  // local (IST) birth → kundli
   const kundliOf = (y, mo, d, h, mi) => {
     const ms = Date.UTC(y, mo - 1, d, h, mi, 0) - 5.5 * 3600 * 1000
     const u = new Date(ms)
@@ -57,7 +57,7 @@ describe('Mangal Dosha — real calibrated charts (engine)', () => {
     })
   }
 
-  // expected values from the reference calculator (mangal.json)
+  // expected values (mangal.json)
   const cases = [
     // [y, mo, d, h, mi, fromLagna, fromMoon, severity, label]
     [1995, 10, 10, 2, 30, false, true, 'low', 'Ashi: 3rd/7th → low'],

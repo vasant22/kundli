@@ -1,4 +1,4 @@
-// scripts/phal-calib/phal-charts.mjs — the twelve charts the फलादेश layer is
+// tests/fixtures/phal-charts.mjs — the twelve charts the फलादेश layer is
 // checked against (task 04 §2, executed early in task 01-ग).
 //
 // Three are public figures (birth details are public record); the other nine are

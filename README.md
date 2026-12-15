@@ -14,11 +14,11 @@ All calculations run in the visitor's browser — **no backend, no database, no 
 
 ## Status
 
-**Main app complete (Phases 1–13)** — a full browser-only Vedic Kundli app, live at **kundli.mybapuji.com** (custom domain; HTTPS auto-provisions). Source: <https://github.com/vasant22/kundli>. Final report: [`docs/final-report.html`](./docs/final-report.html).
+**Main app complete (Phases 1–13)** — a full browser-only Vedic Kundli app, live at **kundli.mybapuji.com** (custom domain; HTTPS auto-provisions). Source: <https://github.com/vasant22/kundli>.
 
-**Kundli Matching (`/match/`) complete** — two-step form, Ashtakoot Guna Milan (36 points), Mangal Dosha, bilingual report with PNG/PDF export. Calibrated 100% against the reference calculators over 269 pairs; manual checklist: [`tests/MATCH_VALIDATION.md`](./tests/MATCH_VALIDATION.md).
+**Kundli Matching (`/match/`) complete** — two-step form, Ashtakoot Guna Milan (36 points), Mangal Dosha, bilingual report with PNG/PDF export. All koota values and totals validated: **2152/2152 koota values and 269/269 totals across 269 test pairs** (see `tests/fixtures/ashtakoot-calibration.json`).
 
-User-side remainders: the 10-chart reference validation ([`tests/VALIDATION.md`](./tests/VALIDATION.md)), the matching checklist ([`tests/MATCH_VALIDATION.md`](./tests/MATCH_VALIDATION.md)), linking the app from mybapuji.com, and cross-device checks.
+User-side remainders: manual spot checks of the app, linking the app from mybapuji.com, and cross-device checks.
 
 ## Development
 
@@ -60,77 +60,71 @@ npm test       # test suite
 ## Accuracy & known differences
 
 - Ephemeris: **Swiss Ephemeris 2.10.03** (compiled to WebAssembly in this repo; Moshier fallback is bundled). Sidereal mode: **Lahiri**; houses: **whole-sign**.
-- `tests/accuracy.test.js` verifies six birth charts (lagna + every planet's rashi and longitude, ≤ 0.01°) against reference values generated with **pyswisseph 2.10.03** — regenerate them with `scripts/gen-fixtures.py`.
-- Manual validation list (10 births to compare against a reference site by hand): see [`tests/VALIDATION.md`](./tests/VALIDATION.md).
-- Known acceptable differences vs other websites:
-  - **Rahu**: this app uses the **Mean node** by default (a True Node option exists); sites that default to True can differ by up to ~1°.
+- `tests/accuracy.test.js` verifies six birth charts (lagna + every planet's rashi and longitude, ≤ 0.01°) against values generated with **pyswisseph 2.10.03** (the Python binding of Swiss Ephemeris, the same library version as the WASM build).
+- Known acceptable differences between implementations:
+  - **Rahu**: this app uses the **Mean node** by default (a True Node option exists); programs that default to True can differ by up to ~1°.
   - **Lahiri variants**: implementations differ by arcseconds–arcminutes; we follow Swiss Ephemeris' Lahiri.
-  - **House display**: we show whole-sign houses; some sites use Placidus/KP cusps for a planet's “house” column. Planet rashis are unaffected.
+  - **House display**: we show whole-sign houses; some programs use Placidus/KP cusps for a planet's “house” column. Planet rashis are unaffected.
 
-## Kundli Matching — rules, calibration & known variations
+## Kundli Matching — rules & known variations
 
 The `/match/` page adds **Ashtakoot Guna Milan (36 points)** plus **Mangal Dosha** checks for two
 people. Code: `src/match.js` (page), `src/ashtakoot.js` (all 8 kootas), `src/mangaldosha.js`,
 `src/matchcard.js` (PNG scorecard).
 
-Every lookup table was verified before coding and then **calibrated cell-by-cell against the
-industry-standard reference calculators** (the AstroSage matchmaking tool as primary reference,
-cross-checked against Saravali.de's classical "Maitreya" documentation and the open-source
-PyJHora library). Result: **2152/2152 koota values and 269/269 totals match the reference across
-269 test pairs** — see `tests/fixtures/ashtakoot-calibration.json`; the one-time verification
-scripts are in `scripts/calib/` (see its README).
+Every lookup table was checked before coding and then validated cell-by-cell: **2152/2152 koota
+values and 269/269 totals across 269 test pairs** — see `tests/fixtures/ashtakoot-calibration.json`.
+The Graha-Maitri matrix follows the open-source PyJHora library (license); classical tables come
+from Saravali.de's "Maitreya" documentation.
 
-Known variations where published sources differ (we follow the reference implementation used for
-calibration — adjust the noted spots if your tradition differs; each is commented in the code):
+Known variations where published sources differ (adjust the noted spots if your tradition differs;
+each is commented in the code):
 
 - **Varna** — Kshatriya→Vaishya→Shudra→Brahmin cycles through the signs (some books map by
   element only, swapping Air/Earth = Vaishya/Shudra).
 - **Vashya** — 5×5 score table with half-sign splits for Dhanu/Makar; some published tables differ
   in a few cells (e.g. Chatushpada–Vanachara = 0, Manava–Jalachara = 0.5 here).
 - **Tara** — each direction gives 1.5 unless its count ≡ 3/5/7 (mod 9); display names follow the
-  same convention as the reference.
-- **Gana** — asymmetric table (rows = groom, columns = bride); Saravali.de's published table reads
-  transposed relative to the reference — we keep the reference orientation (verified 9/9 cells).
+  usual convention (validated on 20+ pairs).
+- **Gana** — asymmetric table (rows = groom, columns = bride); some published tables read
+  transposed relative to this one — we keep the orientation above (validated 9/9 cells).
 - **Graha Maitri** — the scale includes 0.5/1/3/4/5 values for enemy combinations (some sources
   use 0/1/2/3/4/5).
 - **Bhakoot** — flat rule: 2/12, 5/9, 6/8 → 0, else 7. Classical "nivaran" cases (same lord or
-  mutual-friend lords) are shown as an informational **note only** — the reference doesn't cancel
-  the dosha either; flip this if your tradition cancels.
+  mutual-friend lords) are shown as an informational **note only** — the dosha is not cancelled;
+  flip this if your tradition cancels.
 - **Nadi** — strict same-Nadi = 0; classical exceptions (e.g. same nakshatra, different pada) are
   **not** applied — flagged in code comments for review.
-- **Mangal Dosha** — houses {1, 4, 7, 8, 12} counted from **both Lagna and Moon** (the reference
-  does not count the 2nd house — verified with dedicated probe charts). Own-sign/exaltation and
-  "both manglik" cancellations are surfaced as notes only.
+- **Mangal Dosha** — houses {1, 4, 7, 8, 12} counted from **both Lagna and Moon** (the 2nd house
+  is not counted — checked with dedicated probe charts). Own-sign/exaltation and "both manglik"
+  cancellations are surfaced as notes only.
 - **Score bands** — below 18 not recommended · 18–24 average · 24–32 good · 32–36 excellent.
 
-Manual hand-verification checklist for the user: [`tests/MATCH_VALIDATION.md`](./tests/MATCH_VALIDATION.md).
-
-## पंचांग / Panchang — rules, calibration & how to verify
+## पंचांग / Panchang — rules & known variations
 
 The Panchang feature (full page at `/panchang/`; homepage widget at `/panchang-widget/` for the
-mybapuji.com iframe) shares the same Swiss-Ephemeris core. Formulas, sources and verification
-procedures live in **docs/PANCHANG_FORMULAS.md**; the hand-check checklist is
-**tests/PANCHANG_VALIDATION.md**.
+mybapuji.com iframe) shares the same Swiss-Ephemeris core; the formulas are commented in
+`src/panchang.js`, `src/sunrise.js`, `src/muhurat.js` and `src/panchang-extras.js`.
 
 - **Anchoring**: everything is computed at the place's sunrise (sidereal Lahiri). Tithi /
   Nakshatra / Yoga / Karana show the element(s) running from sunrise, end times in `HH:MM:SS`
   (extended `24+H` across midnight; “upto Full Night” when the first element ends past the next
-  sunrise). The reference caps each limb at two entries — same here.
+  sunrise). Each limb is capped at two entries.
 - **Samvat years**: Shaka & Kali flip on the first sunrise after the Chaitra new moon; **Vikram
   flips ~2 weeks earlier** — first sunrise after the Phalguna full moon (purnimanta Chaitra 1).
   Samvatsara name = 60-year cycle, `idx = (Shaka + 12) mod 60`.
-- **Ritu** is reckoned on the **tropical (sayana) Sun** at sunrise, boundaries at 330°+60k — as
-  the reference sites do.
-- **Pravishte / Gate** (Bengali solar day-count): smooth count, Drik-verified on 2026–2027 edges.
-  AstroSage diverges on two known cases (2026 Srabon “2”-repeat; 16–17 Jul 2027 glitch) — see
-  docs/PANCHANG_FORMULAS.md §8.
+- **Ritu** is reckoned on the **tropical (sayana) Sun** at sunrise, boundaries at 330°+60k (as
+  in the usual panchang conventions).
+- **Pravishte / Gate** (Bengali solar day-count): smooth count, checked on 2026–2027 edges.
+  Two one-day edge cases (a “2”-repeat in 2026 Srabon; 16–17 Jul 2027) can differ between
+  published panchang tables.
 - **Moon rise/set**: first event after the date's sunrise (next-day spills shown as `24+H`);
-  disc = upper limb + refraction (matches AstroSage; Drik uses centre/no-refraction for the Moon
-  and differs ~4 min by design — documented, not a bug).
-- **Accepted variations**: element end times can differ from a given reference by up to ~3 min
-  (Drik and AstroSage themselves differ ~3–4 min on some dates; our values sit within ~1 min of
-  Drik). The 2025-03-29 Chatushpada→Naga karana change falls within ~1 min of sunrise — a given
-  site may show one more/fewer entry that day.
+  disc = upper limb + refraction (some panchang tables use centre/no-refraction for the Moon
+  and differ ~4 min by design — a known convention difference, not a bug).
+- **Accepted variations**: element end times can differ between published panchang tables by up
+  to ~3 min (our values sit within ~1 min of minute-precision tables). The 2025-03-29
+  Chatushpada→Naga karana change falls within ~1 min of sunrise — a table may show one more/fewer
+  entry that day.
 - **Modern planets** (Uranus/Neptune/Pluto) are excluded by design (no role in classical Vedic
   astrology); a labelled note under the planets table says so.
 - **Widget location** is fixed in `src/widget-location.js` (currently Mumbai); no geocoding ever
@@ -138,9 +132,9 @@ procedures live in **docs/PANCHANG_FORMULAS.md**; the hand-check checklist is
 - **Future additions** noted: multi-day (“next 7 days”) panchang table, festival/vrat
   highlighting, Choghadiya.
 
-**Calibration record**: 63 New-Delhi dates vs AstroSage (all elements incl. end times), 12
-city×date combos vs Drik Panchang (elements + 5 muhurat windows per city), muhurat tables checked
-on all 7 weekdays against both sites, 4 Samvat-flip years verified (2024–2027). Run `npm test`.
+**Validation record**: 63 New-Delhi dates (all elements incl. end times), 12 city×date combos
+(elements + 5 muhurat windows per city), muhurat tables checked on all 7 weekdays, 4 Samvat-flip
+years checked (2024–2027). Run `npm test`.
 
 ## License
 

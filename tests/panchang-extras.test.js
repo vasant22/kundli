@@ -1,5 +1,5 @@
 // panchang-extras.test.js — Phase 5: Disha Shoola, Tara Bala, Chandra Bala
-// vs AstroSage fixtures (every fixture date that carries these fields).
+// vs published panchang fixtures (every fixture date that carries these fields).
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
 import { computePanchang } from '../src/panchang.js'
@@ -19,7 +19,7 @@ function compute(dateKey) {
 
 const clean = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 
-// Reference nakshatra spellings → canonical index (1..27).
+// Fixture nakshatra spellings → canonical index (1..27).
 const NAK_ALIASES = [
   ['ashwini'], ['bharani'], ['kritika', 'krittika'], ['rohini'], ['mrigashirsha', 'mrigashira'], ['ardra'],
   ['punarvasu'], ['pushya'], ['ashlesha'], ['magha'], ['poorva phalguni', 'purva phalguni'], ['uttara phalguni'],
@@ -42,7 +42,7 @@ const listToIndexes = (s, aliasRows) =>
 
 const sortNums = (a) => [...a].sort((x, y) => x - y)
 
-describe('panchang extras vs AstroSage fixtures', () => {
+describe('panchang extras vs published panchang fixtures', () => {
   for (const [key, rec] of Object.entries(fixtures)) {
     if (key.startsWith('_')) continue
 

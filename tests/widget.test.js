@@ -39,7 +39,7 @@ describe('buildWidgetRows — required fields & order', () => {
     const v = rows.map((r) => r.value)
     expect(v[0]).toContain('तृतीया / Tritiya')
     expect(v[0]).toContain('कृष्ण')
-    expect(v[0]).toMatch(/17:1\d:\d\d/) // ≈ 17:11:53 reference (site math differs ~1 min)
+    expect(v[0]).toMatch(/17:1\d:\d\d/) // ≈ 17:11:53 expected (published tables differ ~1 min)
     expect(v[0]).toContain('तक')
     expect(v[1]).toBe('भाद्रपद / Bhadrapada')
     expect(v[2]).toBe('आश्विन / Ashwin')

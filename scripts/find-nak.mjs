@@ -1,6 +1,6 @@
 // scripts/find-nak.mjs — scratch helper (NOT part of the app).
 // Finds a datetime when the Moon sits in the middle of a target nakshatra,
-// so the same birth details can be cross-checked on reference sites.
+// so the same birth details can be cross-checked by hand.
 // Usage: node scripts/find-nak.mjs 2 7   (nakshatra numbers, 1..27)
 import { initEphemeris, computeKundli } from '../src/astro.js'
 

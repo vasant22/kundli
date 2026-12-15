@@ -1,6 +1,6 @@
 // panchang-page.js — Phase 8: the full standalone /panchang/ page.
 //
-// Sections (mirroring the reference page's content, own styling):
+// Sections:
 //   आज का पंचांग · सूर्य और चंद्र गणना · हिंदू मास और वर्ष ·
 //   अशुभ समय (मुहूर्त) · शुभ समय (अभिजीत) · दिशा शूल · चंद्रबल और ताराबल ·
 //   सूर्योदय पर लग्न चार्ट (उत्तर/दक्षिण/पूर्व tabs) · सूर्योदय पर ग्रह स्थिति

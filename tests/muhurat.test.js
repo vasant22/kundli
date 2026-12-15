@@ -1,7 +1,7 @@
-// muhurat.test.js — Phase 4: muhurat windows vs AstroSage fixtures.
+// muhurat.test.js — Phase 4: muhurat windows vs published panchang fixtures.
 // All 7 weekdays are covered by the Sep 24–30, 2026 sample; every fixture date
-// that carries muhurat fields is asserted. Tolerance: 180 s (the reference's
-// own window times sit up to ~90 s away from Drik; ours track Drik closely).
+// that carries muhurat fields is asserted. Tolerance: 180 s (minute-precision
+// tables can differ up to ~90 s; ours are within this spread).
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
 import { computePanchang } from '../src/panchang.js'
@@ -35,7 +35,7 @@ const FIELDS = [
   ['yamaghanta', 'Yamaghanta'], ['abhijit', 'Abhijit'],
 ]
 
-describe('muhurat windows vs AstroSage fixtures', () => {
+describe('muhurat windows vs published panchang fixtures', () => {
   for (const [key, rec] of Object.entries(fixtures)) {
     if (key.startsWith('_') || !rec['Rahu Kaal']) continue
 

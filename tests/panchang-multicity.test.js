@@ -1,9 +1,9 @@
 // panchang-multicity.test.js — Phase 9: multi-city panchang cross-check.
-// 12 combos (4 cities × 3 dates across the year) vs Drik Panchang's published
+// 12 combos (4 cities × 3 dates across the year) vs published panchang
 // values: tithi/nakshatra/yoga/karana names + end times and 5 muhurat windows.
 // (Element end times are global instants — identical across Indian cities;
 // the muhurat windows are sunrise-based and differ per city.)
-// Tolerance: 120 s (measured deltas are ≤ ~90 s; Drik displays minutes only).
+// Tolerance: 120 s (measured deltas are ≤ ~90 s; the table is minute-precision).
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initEphemeris } from '../src/astro.js'
 import { computePanchang } from '../src/panchang.js'
@@ -30,7 +30,7 @@ const norm = (s) => clean(s).toLowerCase()
 const NAME_ALIAS = { dvitiya: 'dwitiya', dvadashi: 'dwadashi', vyagatha: 'vyaghata' }
 const canon = (s) => NAME_ALIAS[norm(s)] ?? norm(s)
 
-function drikEndSeconds(row) {
+function refEndSeconds(row) {
   const m = String(row).match(/(\d{1,2}):(\d{2})\s*(AM|PM)/)
   if (!m) return null
   let h = Number(m[1]) % 12
@@ -40,7 +40,7 @@ function drikEndSeconds(row) {
   return secs
 }
 
-function drikRange(row) {
+function refRange(row) {
   const m = String(row).match(/(\d{1,2}):(\d{2})\s*(AM|PM)\s*to\s*(\d{1,2}):(\d{2})\s*(AM|PM)/)
   if (!m) return null
   const t = (h, mi, ap) => { let hh = Number(h) % 12; if (ap === 'PM') hh += 12; return hh * 3600 + Number(mi) * 60 }
@@ -52,7 +52,7 @@ const within = (ours, theirs, tol, ctx) => {
   expect(diff, `${ctx}: ${ours} vs ${theirs}s`).toBeLessThanOrEqual(tol)
 }
 
-describe('multi-city panchang vs Drik (12 city×date combos)', () => {
+describe('multi-city panchang vs published tables (12 city×date combos)', () => {
   for (const ref of refs) {
     it(`${ref.city} ${ref.date}`, () => {
       const [d, m, y] = ref.date.split('-').map(Number)
@@ -63,22 +63,22 @@ describe('multi-city panchang vs Drik (12 city×date combos)', () => {
       // tithi (name + end)
       const tName = clean(rows.Tithi.split(/\s+upto/)[0])
       expect(canon(TITHIS[p.tithi.index - 1].en), `tithi name ${tName}`).toBe(canon(tName))
-      within(p.tithi.entries[0].endText, drikEndSeconds(rows.Tithi), TOL, `${ref.city} ${ref.date} tithi`)
+      within(p.tithi.entries[0].endText, refEndSeconds(rows.Tithi), TOL, `${ref.city} ${ref.date} tithi`)
 
       // nakshatra
       const nName = clean(rows.Nakshatra.split(/\s+upto/)[0])
       expect(canon(NAKSHATRAS[p.nakshatra.index - 1].en), `nak name ${nName}`).toBe(canon(nName))
-      within(p.nakshatra.entries[0].endText, drikEndSeconds(rows.Nakshatra), TOL, `${ref.city} ${ref.date} nakshatra`)
+      within(p.nakshatra.entries[0].endText, refEndSeconds(rows.Nakshatra), TOL, `${ref.city} ${ref.date} nakshatra`)
 
       // yoga
       const yName = clean(rows.Yoga.split(/\s+upto/)[0])
       expect(canon(YOGAS[p.yoga.index - 1].en), `yoga name ${yName}`).toBe(canon(yName))
-      within(p.yoga.entries[0].endText, drikEndSeconds(rows.Yoga), TOL, `${ref.city} ${ref.date} yoga`)
+      within(p.yoga.entries[0].endText, refEndSeconds(rows.Yoga), TOL, `${ref.city} ${ref.date} yoga`)
 
       // karana
       const kName = clean(rows.Karana.split(/\s+upto/)[0])
       expect(canon(KARANAS[p.karana.numbers[0]].en), `karana name ${kName}`).toBe(canon(kName))
-      within(p.karana.entries[0].endText, drikEndSeconds(rows.Karana), TOL, `${ref.city} ${ref.date} karana`)
+      within(p.karana.entries[0].endText, refEndSeconds(rows.Karana), TOL, `${ref.city} ${ref.date} karana`)
 
       // muhurat windows (sunrise-based → city-specific)
       const checks = [
@@ -88,13 +88,13 @@ describe('multi-city panchang vs Drik (12 city×date combos)', () => {
         ['Abhijit', p.muhurats.abhijit],
       ]
       for (const [label, ours] of checks) {
-        const [from, to] = drikRange(rows[label])
+        const [from, to] = refRange(rows[label])
         within(ours.from, from, TOL, `${ref.city} ${ref.date} ${label} from`)
         within(ours.to, to, TOL, `${ref.city} ${ref.date} ${label} to`)
       }
 
       // Dur Muhurtam (first range)
-      const [durFrom, durTo] = drikRange(rows['Dur Muhurtam'])
+      const [durFrom, durTo] = refRange(rows['Dur Muhurtam'])
       within(p.muhurats.dushta[0].from, durFrom, TOL, `${ref.city} ${ref.date} dur from`)
       within(p.muhurats.dushta[0].to, durTo, TOL, `${ref.city} ${ref.date} dur to`)
     })

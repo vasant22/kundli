@@ -3,7 +3,7 @@
 // mini-widget (widgets/kundli/).
 // Unit: the link the widget builds (buildKundliParams / buildOpenUrl) — the
 // exact format the full page pre-fills (src/prefill.js, tested there).
-// Integration: the card renders in the reference order, validates with the
+// Integration: the card renders in the expected order, validates with the
 // same rules as the full form, searches + picks a place, and opens the full
 // tool in a NEW tab with every detail.
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -89,7 +89,7 @@ describe('the Kundli mini-widget card', () => {
   const submit = (root) =>
     root.querySelector('#kw-form').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
 
-  it('renders the reference card: title, sub-heading, field order, orange button (Hindi)', () => {
+  it('renders the card: title, sub-heading, field order, orange button (Hindi)', () => {
     const root = render()
     expect(root.querySelector('.pw-title').textContent).toBe('कुंडली / Birth Chart')
     expect(root.querySelector('.pw-sub').textContent).toBe('जन्म विवरण भरें')

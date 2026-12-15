@@ -1,24 +1,23 @@
 // sunrise.js — Sunrise, sunset, moonrise, moonset via the Swiss Ephemeris
 // `rise_trans` function (available in the swisseph-wasm build).
 //
-// Definitions chosen to match the reference panchang sites (AstroSage / Drik):
+// Definitions follow the usual panchang convention:
 // - Event definition: Swiss Ephemeris default = UPPER limb of the disc with
-//   standard refraction (atpress 1013.25 mbar, attemp 15°C). Verified vs
-//   AstroSage New Delhi 2026-09-29: our sunrise/sunset within ~20 s, and the
-//   day length identical to the second (11:57:22) — well inside the ±1 min
-//   target the Panchang spec requires.
+//   standard refraction (atpress 1013.25 mbar, attemp 15°C). Checked on a
+//   New Delhi sample (2026-09-29): sunrise/sunset within ~20 s of published
+//   panchang data, and the day length identical to the second (11:57:22) —
+//   well inside the ±1 min target the Panchang spec requires.
 // - "The date's" sunrise = first sunrise at/after local midnight; sunset =
 //   first sunset at/after local noon. Moonrise/moonset = first event after the
-//   date's SUNRISE (verified: both reference sites select it this way). The
-//   event may fall on the next calendar date; it is then rendered in extended
-//   hours notation — "24:33:59" = 00:33:59 next day, and the count continues
-//   past 25/26/27 h (verified against AstroSage Oct 4–7, 2026: 24:33, 25:41,
-//   26:45, 27:48). If the event is absent for ~36 h (rare, high latitudes),
-//   we return null ("N/A").
+//   date's SUNRISE (the usual selection rule). The event may fall on the next
+//   calendar date; it is then rendered in extended hours notation —
+//   "24:33:59" = 00:33:59 next day, and the count continues past 25/26/27 h
+//   (e.g. 24:33, 25:41, 26:45, 27:48 on 4–7 Oct 2026). If the event is absent
+//   for ~36 h (rare, high latitudes), we return null ("N/A").
 // - Disc convention: Sun AND Moon use Swiss Ephemeris default (upper limb +
-//   refraction) — this matches AstroSage (the target reference). NOTE: Drik
-//   Panchang uses center-of-disc without refraction for the MOON (~4 min
-//   difference); that divergence is documented, not a bug.
+//   refraction). Some panchang tables take the MOON as center-of-disc without
+//   refraction (~4 min difference); that is a known convention difference,
+//   not a bug.
 // - Polar cases (no rise/set): returns null with a `note` flag; callers show a
 //   friendly message instead of crashing.
 //
@@ -71,8 +70,8 @@ export function isOnLocalDate(swe, jdUT, year, month, day, offsetMinutes) {
 
 // "HH:MM:SS", but if the event falls on the NEXT local date it is rendered in
 // the panchang's extended notation (e.g. 00:33:59 next day → "24:33:59").
-// This is how the reference shows a moonrise/moonset that spills past midnight
-// but still belongs to the reported day (same convention as tithi end-times).
+// This is how a moonrise/moonset that spills past midnight is shown while it
+// still belongs to the reported day (same convention as tithi end-times).
 export function formatLocalTimeSlipped(swe, jdUT, year, month, day, offsetMinutes) {
   const local = jdToLocal(swe, jdUT, offsetMinutes)
   const baseJD = swe.julday(year, month, day, 0)
@@ -135,8 +134,8 @@ export function computeDayTimes(swe, opts) {
   const sunriseJd = nextRiseSet(swe, midnight, swe.SE_SUN, true, geopos)
   const sunsetJd = nextRiseSet(swe, noonish, swe.SE_SUN, false, geopos)
 
-  // Moon: take the FIRST event after the date's SUNRISE (the convention both
-  // reference sites use); it may spill onto the next date — see header notes.
+  // Moon: take the FIRST event after the date's SUNRISE (the usual
+  // convention); it may spill onto the next date — see header notes.
   const moonBase = sunriseJd ?? midnight
   const mrRaw = nextRiseSet(swe, moonBase, swe.SE_MOON, true, geopos)
   const msRaw = nextRiseSet(swe, moonBase, swe.SE_MOON, false, geopos)

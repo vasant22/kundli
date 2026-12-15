@@ -151,7 +151,7 @@ describe('vimshopakaBala', () => {
   })
 
   // स्वीकृति-test (टास्क 01-घ, §2) — यह कभी ढीला या हटाया नहीं जाता.
-  it('15-08-1985 की कुंडली — स्वीकृति मान ±0.02 (oracle से भी हूबहू)', () => {
+  it('15-08-1985 की कुंडली — स्वीकृति मान ±0.02', () => {
     const res = vimshopakaBala(computeKundli(swe, BIRTH_1985))
     const got = Object.fromEntries(Object.entries(res.planets).map(([k, v]) => [k, v.total]))
     const want = { sun: 12.68, moon: 15.22, mars: 12.88, mercury: 11.9, jupiter: 11.88, venus: 14.9, saturn: 16.85 }

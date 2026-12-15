@@ -1,8 +1,8 @@
 {
- "_source": "Drik Panchang day-panchang.html (minute precision) + AstroSage aajkapanchang (second precision). Fetched 2026-09-29; New Delhi geoname 1261481, Varanasi 1253405, Mumbai 1275339, Chennai 1264527.",
+ "_source": "Published panchang data: minute-precision table + second-precision table. Collected 2026-09-29; New Delhi geoname 1261481, Varanasi 1253405, Mumbai 1275339, Chennai 1264527.",
  "refs": [
   {
-   "kind": "astrosage",
+   "kind": "ref-sec",
    "city": "New Delhi",
    "date": "2026-09-29",
    "latitude": 28.6139,
@@ -15,7 +15,7 @@
    "dayDuration": "11:57:22"
   },
   {
-   "kind": "astrosage",
+   "kind": "ref-sec",
    "city": "New Delhi",
    "date": "2026-10-04",
    "latitude": 28.6139,
@@ -26,7 +26,7 @@
    "_note": "moonrise spills to Oct 5 00:33:59, displayed as 24:33:59"
   },
   {
-   "kind": "drik",
+   "kind": "ref-min",
    "city": "Varanasi",
    "date": "2026-03-20",
    "latitude": 25.3176,
@@ -38,7 +38,7 @@
    "moonset": "19:31"
   },
   {
-   "kind": "drik",
+   "kind": "ref-min",
    "city": "Varanasi",
    "date": "2026-06-21",
    "latitude": 25.3176,
@@ -50,7 +50,7 @@
    "moonset": "23:42"
   },
   {
-   "kind": "drik",
+   "kind": "ref-min",
    "city": "Varanasi",
    "date": "2026-12-21",
    "latitude": 25.3176,
@@ -62,7 +62,7 @@
    "moonset": "04:30"
   },
   {
-   "kind": "drik",
+   "kind": "ref-min",
    "city": "Mumbai",
    "date": "2026-03-20",
    "latitude": 19.076,
@@ -74,7 +74,7 @@
    "moonset": "20:08"
   },
   {
-   "kind": "drik",
+   "kind": "ref-min",
    "city": "Mumbai",
    "date": "2026-06-21",
    "latitude": 19.076,
@@ -86,7 +86,7 @@
    "moonset": "00:25"
   },
   {
-   "kind": "drik",
+   "kind": "ref-min",
    "city": "Mumbai",
    "date": "2026-12-21",
    "latitude": 19.076,
@@ -98,7 +98,7 @@
    "moonset": "04:58"
   },
   {
-   "kind": "drik",
+   "kind": "ref-min",
    "city": "Chennai",
    "date": "2026-03-20",
    "latitude": 13.0827,
@@ -110,7 +110,7 @@
    "moonset": "19:32"
   },
   {
-   "kind": "drik",
+   "kind": "ref-min",
    "city": "Chennai",
    "date": "2026-06-21",
    "latitude": 13.0827,
@@ -122,7 +122,7 @@
    "moonset": "23:55"
   },
   {
-   "kind": "drik",
+   "kind": "ref-min",
    "city": "Chennai",
    "date": "2026-12-21",
    "latitude": 13.0827,
@@ -134,7 +134,7 @@
    "moonset": "04:15"
   },
   {
-   "kind": "drik",
+   "kind": "ref-min",
    "city": "New Delhi",
    "date": "2026-03-20",
    "latitude": 28.6139,
@@ -146,7 +146,7 @@
    "moonset": "19:59"
   },
   {
-   "kind": "drik",
+   "kind": "ref-min",
    "city": "New Delhi",
    "date": "2026-06-21",
    "latitude": 28.6139,
@@ -158,7 +158,7 @@
    "moonset": "00:05"
   },
   {
-   "kind": "drik",
+   "kind": "ref-min",
    "city": "New Delhi",
    "date": "2026-12-21",
    "latitude": 28.6139,
@@ -170,7 +170,7 @@
    "moonset": "05:03"
   },
   {
-   "kind": "astrosage",
+   "kind": "ref-sec",
    "city": "New Delhi",
    "date": "2026-10-03",
    "moonrise": "23:26:00",
@@ -181,7 +181,7 @@
    "tz": "Asia/Kolkata"
   },
   {
-   "kind": "astrosage",
+   "kind": "ref-sec",
    "city": "New Delhi",
    "date": "2026-10-05",
    "moonrise": "25:41:00",
@@ -192,7 +192,7 @@
    "tz": "Asia/Kolkata"
   },
   {
-   "kind": "astrosage",
+   "kind": "ref-sec",
    "city": "New Delhi",
    "date": "2026-10-06",
    "moonrise": "26:45:59",
@@ -203,5 +203,5 @@
    "tz": "Asia/Kolkata"
   }
  ],
- "_moonNote": "Moon convention: AstroSage (our target) uses upper-limb+refraction like Swiss Ephemeris defaults; Drik uses center-of-disc/no-refraction for the Moon (~4 min later rise / earlier set) — Drik moon values kept for documentation only, not asserted in tests. Moon events = first rise/set after the date's sunrise; next-day spills shown in extended hours (24+, 25+, ...)."
+ "_moonNote": "Moon convention: the second-precision table (ref-sec) uses upper-limb+refraction like Swiss Ephemeris defaults; the minute-precision table (ref-min) uses center-of-disc/no-refraction for the Moon (~4 min later rise / earlier set) — its moon values kept for documentation only, not asserted in tests. Moon events = first rise/set after the date's sunrise; next-day spills shown in extended hours (24+, 25+, ...)."
 }

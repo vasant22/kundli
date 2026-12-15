@@ -3,39 +3,38 @@
 // Output: 8 kootas with points/max + bilingual one-line reason, the total and
 // a verdict band.
 //
-// Tables & rules were cross-verified (2026-09-29) against:
-//   • Saravali.de "Maitreya" Ashtakoot documentation (classical reference)
-//   • PyJHora (open-source jyotish library) for the Graha-Maitri matrix
-//   • Live calibration runs on the AstroSage matchmaking calculator (the
-//     "industry standard" our users compare with): 60+ pairs covering all
-//     cells of Gana/Varna/Tara, the full 5x5 Vashya table, the full 14x14
-//     Yoni table, the 7x7 Graha-Maitri matrix and Bhakoot checks.
-// Where classical sources disagree on a cell variant, we follow the values
-// the standard calculators use and note the difference in tests/MATCH_VALIDATION.md.
+// Tables & rules were checked (2026-09-29) against:
+//   • Saravali.de "Maitreya" Ashtakoot documentation (classical source)
+//   • the open-source PyJHora library (license) for the Graha-Maitri matrix
+//   • 60+ test pairs covering all cells of Gana/Varna/Tara, the full 5x5
+//     Vashya table, the full 14x14 Yoni table, the 7x7 Graha-Maitri matrix
+//     and Bhakoot checks.
+// Where classical sources disagree on a cell variant, we follow the widely
+// used values and note the difference in the code below.
 //
 // Judgement calls (flagged for astrologer review):
 //   • Bhakoot: score follows the widely used flat rule (2/12, 5/9, 6/8 → 0,
-//     else 7 — same as AstroSage/Saravali). The classical "nivaran" cases
+//     else 7 — also in Saravali). The classical "nivaran" cases
 //     (same lord / mutual-friend lords) are surfaced as an informational
 //     note only; they do NOT change the score (see bhakootNivaran()).
 //   • Tara/Dina: "count from X to Y" here = forward steps d = (Y-X) mod 27;
 //     a direction is inauspicious when d mod 9 ∈ {3, 5, 7} (Vipat/Pratyak/
 //     Vadha), each auspicious direction gives 1.5. Tara display names follow
-//     the same calculator convention (verified on 20+ pairs).
+//     the usual convention (checked on 20+ pairs).
 
 // ---------------------------------------------------------------------------
 // Lookup tables
 // ---------------------------------------------------------------------------
 
-// Varna rides a simple K-V-S-B rotation over the signs (verified: AstroSage
-// assigns Aries=Kshatriya, Taurus=Vaishya, Gemini=Shudra, Cancer=Brahmin, …).
+// Varna rides a simple K-V-S-B rotation over the signs (Aries=Kshatriya,
+// Taurus=Vaishya, Gemini=Shudra, Cancer=Brahmin, …).
 const VARNA_SEQ = ['kshatriya', 'vaishya', 'shudra', 'brahmin']
 const VARNA_ORDER = { brahmin: 4, kshatriya: 3, vaishya: 2, shudra: 1 }
 
 const VARNA_HI = { brahmin: 'ब्राह्मण', kshatriya: 'क्षत्रिय', vaishya: 'वैश्य', shudra: 'शूद्र' }
 const VARNA_EN = { brahmin: 'Brahmin', kshatriya: 'Kshatriya', vaishya: 'Vaishya', shudra: 'Shudra' }
 
-// Vashya groups; Sagittarius/Capricorn split at 15° (DrikPanchang & others).
+// Vashya groups; Sagittarius/Capricorn split at 15° (as in the usual tables).
 export function vashyaGroup(rashi, degInSign) {
   if (rashi === 0 || rashi === 1) return 'chatushpada'
   if (rashi === 2 || rashi === 5 || rashi === 6 || rashi === 10) return 'manava'
@@ -48,8 +47,8 @@ export function vashyaGroup(rashi, degInSign) {
 }
 
 // 5x5 Vashya points — rows: boy's group, columns: girl's group.
-// Calibrated cell-by-cell + the two half-sign variants (all 25 cells + 4
-// half-splits verified against the reference calculator).
+// Checked cell-by-cell, including the two half-sign variants (all 25 cells
+// + 4 half-splits).
 const VASHYA_POINTS = {
   chatushpada: { chatushpada: 2, manava: 1, jalachara: 1, vanachara: 0, keeta: 1 },
   manava: { chatushpada: 1, manava: 2, jalachara: 0.5, vanachara: 0, keeta: 0 },
@@ -118,8 +117,8 @@ const LORD_INDEX = { sun: 0, moon: 1, mars: 2, mercury: 3, jupiter: 4, venus: 5,
 const LORD_HI = { sun: 'सूर्य', moon: 'चंद्र', mars: 'मंगल', mercury: 'बुध', jupiter: 'गुरु', venus: 'शुक्र', saturn: 'शनि' }
 const LORD_EN = { sun: 'Sun', moon: 'Moon', mars: 'Mars', mercury: 'Mercury', jupiter: 'Jupiter', venus: 'Venus', saturn: 'Saturn' }
 
-// Graha Maitri 7x7 — [girl's lord][boy's lord], verified 25+ cells and equal
-// to the open-source PyJHora matrix used by standard calculators.
+// Graha Maitri 7x7 — [girl's lord][boy's lord]; follows the open-source
+// PyJHora library (license).
 const MAITRI_POINTS = [
   [5, 5, 5, 4, 5, 0, 0],
   [5, 5, 4, 1, 4, 0.5, 0.5],
@@ -145,8 +144,7 @@ export function areFriends(a, b) {
   return a === b || (FRIENDS[a] || []).includes(b)
 }
 
-// Tara display names, assigned exactly like the reference calculators (verified
-// against their displayed names on 20+ pairs).
+// Tara display names, assigned the usual way (checked on 20+ pairs).
 const TARA_NAMES_HI = ['संपत', 'जन्म', 'अति मित्र', 'मित्र', 'वध', 'साधक', 'प्रत्यरि', 'क्षेम', 'विपत्']
 const TARA_NAMES_EN = ['Sampat', 'Janma', 'Ati Mitra', 'Mitra', 'Vadha', 'Saadhak', 'Pratyari', 'Kshema', 'Vipat']
 const BAD_TARA_REM = [3, 5, 7]

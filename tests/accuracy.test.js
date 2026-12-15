@@ -1,15 +1,13 @@
 // tests/accuracy.test.js — Phase 9 accuracy fixtures (known birth charts).
-// Reference values were generated with pyswisseph 2.10.03 — the canonical
+// Expected values were generated with pyswisseph 2.10.03 — the canonical
 // Python binding of Swiss Ephemeris, the same library version this app
-// compiles to WebAssembly. Regenerate with:
-//   python3 -m venv .venv && .venv/bin/pip install pyswisseph
-//   .venv/bin/python scripts/gen-fixtures.py --compact
+// compiles to WebAssembly.
 // Run with: npm test
 import { beforeAll, describe, expect, it } from 'vitest'
 import { computeKundli, initEphemeris } from '../src/astro.js'
 
 // utc: the birth instant in Universal Time; rashi: 0-11 (0 = Mesha);
-// lon: sidereal longitude in degrees (reference engine values).
+// lon: sidereal longitude in degrees (expected values).
 const CASES = [
   {
     id: 'varanasi-1990 — 15 May 1990, 14:30 IST',

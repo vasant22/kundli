@@ -5,7 +5,7 @@
 //      बदले तो test पकड़ ले. (कुल-योग वाले test पंक्ति की गलती नहीं पकड़ते —
 //      यही टास्क 01-ग की सीख है.)
 //   2. एक पक्की कुंडली (15-08-1985, 07:30 IST, मुंबई) के चंद्र-BAV और SAV के
-//      अंक, जो oracle से भी मेल खाते हैं.
+//      अंक.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { computeKundli, initEphemeris } from '../src/astro.js'
 import { makeFrame } from '../src/phal/frame.js'
@@ -181,7 +181,7 @@ describe('पक्की कुंडली — 15-08-1985, 07:30 IST, मु�
     longitude: 72.8826,
   }
 
-  it('चंद्र-BAV (मेष से) और SAV — oracle से हूबहू', () => {
+  it('चंद्र-BAV (मेष से) और SAV — स्वीकृत मान', () => {
     const frame = makeFrame(computeKundli(swe, BIRTH))
     const res = computeAshtakavarga(frame)
     expect(res.bav.moon.bySign).toEqual([6, 5, 1, 3, 4, 5, 4, 3, 6, 5, 4, 3])

@@ -96,8 +96,8 @@ export const ASHTAKAVARGA_REFS = [...SEVEN_KEYS, 'lagna']
 // The bindus one graha receives in each of the twelve houses.
 //
 // Two orders are returned, because the two are easy to confuse:
-//   bySign  — index 0 = Mesha … 11 = Meena (the order the classical tables and
-//             the reference software print)
+//   bySign  — index 0 = Mesha … 11 = Meena (the order the classical tables
+//             print)
 //   byHouse — index 0 = the lagna's sign, 1 = the 2nd house … (the order the
 //             report's house table uses)
 export function bhinnashtakavarga(frame, key) {

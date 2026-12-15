@@ -5,14 +5,13 @@
 //   - 15 equal parts : Kulika, Kantaka/Mrityu, Kalavela/Ardhayaam, Yamaghanta,
 //                      Dushta Muhurtas (1–2 parts), Abhijit (8th part)
 //
-// Tables verified empirically against both reference sites on all 7 weekdays
-// (see docs/PANCHANG_FORMULAS.md §11) — do not change a number without a
-// published source. Times are plain local wall clock ("From … To …" windows
-// shown by the reference).
+// Tables checked empirically on all 7 weekdays against published panchang
+// data — do not change a number without a published source. Times are plain
+// local wall clock ("From … To …" windows).
 //
 // NOTE on naming: "Dushta Muhurtas" = the classical Durmuhūrta muhūrtas;
-// "Kalavela / Ardhayaam" and "Kantaka / Mrityu" are single rows on the
-// reference and kept that way here.
+// "Kalavela / Ardhayaam" and "Kantaka / Mrityu" are single rows in the
+// usual tables and kept that way here.
 
 import { formatLocalTime } from './sunrise.js'
 import { MUHURAT_NAMES } from './i18n.js'

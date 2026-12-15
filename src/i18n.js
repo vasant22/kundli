@@ -582,8 +582,8 @@ export function monthEn(number) {
 
 // 60 Samvatsara (Jovian cycle) names; index 0 = Prabhava (cf. Shaka +12 mod 60).
 // Hindi forms follow the traditional published list (transliterations where
-// usage varies); verified against the cycle position on the reference sites
-// (e.g. Shaka 1948 → Parabhava, #40).
+// usage varies); position in the cycle checked (e.g. Shaka 1948 → Parabhava,
+// #40).
 export const SAMVATSARA_NAMES = [
   { hi: 'प्रभव', en: 'Prabhava' },
   { hi: 'विभव', en: 'Vibhava' },

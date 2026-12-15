@@ -72,8 +72,8 @@ function layoutLines(parent, cx, cy, lines) {
 // ---------------------------------------------------------------------------
 // EAST INDIAN (Bengali/Odia) chart — fixed-sign ring, counter-clockwise from
 // Mesha at top-centre; the four corner cells are split by diagonals into two
-// triangles each (12 sign regions around an unused centre). Layout decoded
-// from the reference site's own chart code (see docs/PANCHANG_FORMULAS.md §15).
+// triangles each (12 sign regions around an unused centre). Layout follows the
+// usual East Indian convention (see the coordinate table below).
 // opts: { showDegrees=true, varga='D1', ascMarker=true }
 // ---------------------------------------------------------------------------
 const E_CELLS = [

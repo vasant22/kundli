@@ -1,11 +1,12 @@
 // sunrise.test.js — Phase 2: sunrise/sunset/moonrise/moonset accuracy vs
-// published references (tests/fixtures/sunrise-refs.json).
+// published panchang data (tests/fixtures/sunrise-refs.json).
 // Tolerances:
-// - Sun events: ±60 s (the spec's "about a minute") against both references.
-// - Moon events vs AstroSage: ±150 s — their lunar parameters differ slightly
-//   from Swiss Ephemeris defaults (observed +0…+2 min drift on 2026-10 events).
-// - Drik's moon values use a different disc convention (center/no-refraction)
-//   and are NOT asserted; Drik sun values are.
+// - Sun events: ±60 s (the spec's "about a minute") against both tables.
+// - Moon events (ref-sec, second-precision): ±150 s — their lunar parameters
+//   differ slightly from Swiss Ephemeris defaults (observed +0…+2 min drift on
+//   2026-10 events).
+// - ref-min's moon values use a different disc convention (center/no-refraction)
+//   and are NOT asserted; ref-min sun values are.
 import { describe, it, expect, beforeAll } from 'vitest'
 import SwissEph from 'swisseph-wasm'
 import { computeDayTimes, zoneOffsetMinutesAtNoon } from '../src/sunrise.js'
@@ -42,12 +43,12 @@ function compute(ref) {
 
 describe('sunrise/sunset/moonrise/moonset vs published references', () => {
   for (const ref of data.refs) {
-    it(`${ref.kind} ${ref.city} ${ref.date}: sun events within ${TOL_SUN}s${ref.kind === 'astrosage' && (ref.moonrise || ref.moonset) ? `, moon within ${TOL_MOON}s` : ''}`, () => {
+    it(`${ref.kind} ${ref.city} ${ref.date}: sun events within ${TOL_SUN}s${ref.kind === 'ref-sec' && (ref.moonrise || ref.moonset) ? `, moon within ${TOL_MOON}s` : ''}`, () => {
       const r = compute(ref)
       if (ref.sunrise != null) expect(timeDiffSeconds(r.sunrise, ref.sunrise)).toBeLessThanOrEqual(TOL_SUN)
       if (ref.sunset != null) expect(timeDiffSeconds(r.sunset, ref.sunset)).toBeLessThanOrEqual(TOL_SUN)
-      // Drik reference: moon convention differs — documented, skip assertions.
-      if (ref.kind === 'astrosage') {
+      // ref-min: moon convention differs — documented, skip assertions.
+      if (ref.kind === 'ref-sec') {
         if (ref.moonrise != null) expect(timeDiffSeconds(r.moonrise, ref.moonrise)).toBeLessThanOrEqual(TOL_MOON)
         if (ref.moonset != null) expect(timeDiffSeconds(r.moonset, ref.moonset)).toBeLessThanOrEqual(TOL_MOON)
       }
@@ -64,7 +65,7 @@ describe('sunrise/sunset/moonrise/moonset vs published references', () => {
     }
   }
 
-  it('moon spill uses extended hours notation (AstroSage Oct 4–6 series)', () => {
+  it('moon spill uses extended hours notation (second-precision table, Oct 4–6)', () => {
     const expectFor = (day, rise) => {
       const r = compute({ date: `2026-10-0${day}`, latitude: 28.6139, longitude: 77.209, tz: 'Asia/Kolkata' })
       expect(r.moonrise).toMatch(/^2\d:/) // extended notation, e.g. 24:33:59
@@ -75,7 +76,7 @@ describe('sunrise/sunset/moonrise/moonset vs published references', () => {
     expectFor(6, '26:45:59')
   })
 
-  it('AstroSage 2026-09-29 (second-precision) — all four events', () => {
+  it('second-precision table 2026-09-29 — all four events', () => {
     const r = compute({ date: '2026-09-29', latitude: 28.6139, longitude: 77.209, tz: 'Asia/Kolkata' })
     expect(timeDiffSeconds(r.sunrise, '06:12:41')).toBeLessThanOrEqual(TOL_SUN)
     expect(timeDiffSeconds(r.sunset, '18:10:03')).toBeLessThanOrEqual(TOL_SUN)

@@ -1,5 +1,5 @@
 // tests/phal-sadesati.test.js — साढ़ेसाती / ढैया की तारीख़ें Swiss Ephemeris से।
-// Reference ingresses (Lahiri sidereal, the dates Indian panchangs print):
+// Ingress dates (Lahiri sidereal, the dates Indian panchangs print):
 //   शनि → मकर 24-01-2020 · → कुंभ 29-04-2022 (वक्री होकर 12-07-2022 को मकर लौटा,
 //   17-01-2023 को फिर कुंभ) · → मीन 29-03-2025. Tolerance ±2 days.
 import { beforeAll, describe, expect, it } from 'vitest'

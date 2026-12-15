@@ -4,21 +4,21 @@
 //   - Disha Shoola: fixed weekday direction (do not travel this way today).
 //   - Tara Bala: the janma-nakshatras whose 9-fold Tara group (counted from the
 //     janma star to today's Moon star) is favourable — Vipat (3), Pratyari (5)
-//     and Vadha (7) are excluded; Janma (1) is kept (verified against the
-//     reference's lists on multiple days).
+//     and Vadha (7) are excluded; Janma (1) is kept (checked on multiple
+//     days).
 //   - Chandra Bala: the janma-rashis whose Moon-distance from today's Moon sign
 //     is in {1, 3, 6, 7, 10, 11}.
 //
 // The 9-Tara grouping is the same system used by src/ashtakoot.js (Tara koota);
 // NOTE: the two modules use different index bases for the *names* (Ashtakoot's
-// display table is indexed for its own score calibration — verified separately);
-// favourability here follows the Panchang side, verified against the reference
-// list output. Do not re-derive; keep these fixtures (tests/panchang-extras).
+// display table is indexed for its own score calibration — checked separately);
+// favourability here follows the Panchang side's list output. Do not re-derive;
+// keep these fixtures (tests/panchang-extras).
 
 import { NAKSHATRAS, RASHIS, DIRECTIONS } from './i18n.js'
 
 // Weekday → direction key. 0=Sunday … 6=Saturday.
-// Verified against AstroSage on every fixture date: Sun West · Mon East ·
+// Unchanged across fixture dates: Sun West · Mon East ·
 // Tue North · Wed North · Thu South · Fri West · Sat East.
 const DISHA_SHOOLA = ['west', 'east', 'north', 'north', 'south', 'west', 'east']
 
