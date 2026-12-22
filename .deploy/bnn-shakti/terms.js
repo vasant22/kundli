@@ -24,7 +24,7 @@
         'आपकी कुंडलियाँ <b>आपके ही computer में</b> रहती हैं, कहीं नहीं भेजी जातीं। बैकअप रखना आपकी ज़िम्मेदारी है; दूसरों का जन्म-विवरण उनकी अनुमति से ही रखें।',
         'Software को <b>बेचना, किराए पर देना, या नाम/brand बदलकर बाँटना मना</b> है।',
         '18 वर्ष से कम आयु के उपयोगकर्ता अभिभावक की देखरेख में उपयोग करें।',
-        'भारतीय क़ानून लागू (न्यायक्षेत्र: पालघर, महाराष्ट्र) · गणना: Swiss Ephemeris (AGPL) · शहर: GeoNames (CC BY 4.0) · संपर्क: info@mybapuji.com'
+        'भारतीय क़ानून लागू (न्यायक्षेत्र: महाराष्ट्र, भारत) · गणना: Swiss Ephemeris (AGPL) · शहर: GeoNames (CC BY 4.0) · संपर्क: info@mybapuji.com'
       ],
       full: 'पूरी शर्तें पढ़ें (mybapuji.com)',
       ver: 'शर्तों का संस्करण ',
@@ -47,7 +47,7 @@
         'Your kundlis stay <b>on your own computer</b> and are never sent anywhere. Keeping backups is your responsibility; store other people’s birth details only with their consent.',
         '<b>Selling, renting, or re-branding</b> the software is not allowed.',
         'Users under 18 should use it under a guardian’s supervision.',
-        'Governed by Indian law (jurisdiction: Palghar, Maharashtra) · Calculation: Swiss Ephemeris (AGPL) · Cities: GeoNames (CC BY 4.0) · Contact: info@mybapuji.com'
+        'Governed by Indian law (jurisdiction: Maharashtra, India) · Calculation: Swiss Ephemeris (AGPL) · Cities: GeoNames (CC BY 4.0) · Contact: info@mybapuji.com'
       ],
       full: 'Read the full terms (mybapuji.com)',
       ver: 'Terms version ',

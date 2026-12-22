@@ -287,7 +287,7 @@
   function hiOfEn(pairs, en) { for (var i = 0; i < pairs.length; i++) if (pairs[i][0] === en) return pairs[i][1]; return en || ''; }
   function enOfHiP(pairs, hi) { for (var i = 0; i < pairs.length; i++) if (pairs[i][1] === hi) return pairs[i][0]; return hi || ''; }
   var PLACE_EN = {
-    'बोईसर': 'Boisar', 'पालघर': 'Palghar', 'वसई-विरार': 'Vasai-Virar', 'मुंबई': 'Mumbai', 'ठाणे': 'Thane',
+    'मुंबई': 'Mumbai', 'ठाणे': 'Thane', 'वसई-विरार': 'Vasai-Virar', 'पालघर': 'Palghar', 'बोईसर': 'Boisar',
     'नवी मुंबई': 'Navi Mumbai', 'पुणे': 'Pune', 'नासिक': 'Nashik', 'छत्रपति संभाजीनगर': 'Chhatrapati Sambhajinagar',
     'कोल्हापुर': 'Kolhapur', 'सोलापुर': 'Solapur', 'नागपुर': 'Nagpur', 'अमरावती': 'Amravati', 'अकोला': 'Akola',
     'दिल्ली': 'Delhi', 'चंडीगढ़': 'Chandigarh', 'अमृतसर': 'Amritsar', 'लुधियाना': 'Ludhiana', 'शिमला': 'Shimla',
@@ -4721,8 +4721,8 @@
     return {
       ref: '—', name: L('नमूना कुंडली', 'Sample Kundli'), group: '', gender: 'पुरुष', mobile: '',
       date: '15-08-1990', time: '10:30:00',
-      country: 'भारत', countryEN: 'India', state: 'महाराष्ट्र', stateEN: 'Maharashtra', place: 'बोईसर', placeEN: 'Boisar',
-      lat: 19.8036, lon: 72.756, gmt: 5.5, gmtText: '+05:30', dst: 0, tz: 'Asia/Kolkata', guideDemo: true
+      country: 'भारत', countryEN: 'India', state: 'तमिलनाडु', stateEN: 'Tamil Nadu', place: 'चेन्नई', placeEN: 'Chennai',
+      lat: 13.0878, lon: 80.2785, gmt: 5.5, gmtText: '+05:30', dst: 0, tz: 'Asia/Kolkata', guideDemo: true
     };
   }
   window.BNNApp = {
