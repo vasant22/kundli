@@ -566,7 +566,144 @@
     if (keep) { for (var i = 0; i < sel.options.length; i++) { if (sel.options[i].value === keep) { sel.value = keep; break; } } }
   }
 
+  // ---------- परिवार समूह: record का वैकल्पिक खाना `family`; सूची सदा records से ----------
+  function famKey(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+  function families() {
+    var m = Object.create(null), out = [];
+    state.records.forEach(function (r) {
+      var k = famKey(r.family); if (!k) return;
+      if (!m[k]) { m[k] = { name: String(r.family).trim(), recs: [] }; out.push(m[k]); }
+      m[k].recs.push(r);
+    });
+    out.forEach(function (f) { f.recs.sort(function (a, b) { return (a.ref || 0) - (b.ref || 0); }); });
+    return out.sort(function (a, b) { return a.name.localeCompare(b.name, 'hi'); });
+  }
+  function famName(s) {                          // वही नाम पहले से हो तो पहले वाली लिखावट
+    var k = famKey(s), n = String(s || '').trim().replace(/\s+/g, ' ');
+    families().forEach(function (f) { if (famKey(f.name) === k) n = f.name; });
+    return n;
+  }
+  function renderFamilies(val) {
+    var sel = $('fFamily'), v = famName(val), names = families().map(function (f) { return f.name; });
+    if (v && names.indexOf(v) < 0) names.push(v);
+    sel.innerHTML = '';
+    [''].concat(names).forEach(function (n) {
+      var o = document.createElement('option'); o.value = n; o.textContent = n || L('— कोई नहीं —', '— None —'); sel.appendChild(o);
+    });
+    sel.value = v;
+  }
+  function famCount(n) { return n + L(n === 1 ? ' सदस्य' : ' सदस्य', n === 1 ? ' member' : ' members'); }
+  function famRowsHtml(q, fams) {                // खोज: परिवार का नाम या किसी सदस्य का नाम
+    return fams.map(function (f, i) {
+      var hit = !q || (f.name + ' ' + f.recs.map(function (r) { return r.name || ''; }).join(' ')).toLowerCase().indexOf(q) > -1;
+      return hit ? '<button type="button" class="famRow" data-fam="' + i + '">👪 ' + esc(f.name) + ' <small>· ' + famCount(f.recs.length) + '</small></button>' : '';
+    }).join('');
+  }
+  function famModal(id, inner) {
+    var old = document.getElementById(id); if (old) old.remove();
+    var w = document.createElement('div'); w.id = id; w.className = 'famWrap';
+    w.style.cssText = 'position:fixed;inset:0;background:rgba(20,24,32,.55);display:flex;align-items:center;justify-content:center;z-index:9999';
+    w.innerHTML = '<div class="famBox" role="dialog" aria-modal="true">' + inner + '</div>';
+    document.body.appendChild(w);
+    w.addEventListener('mousedown', function (e) { if (e.target === w) w.remove(); });
+    w.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); w.remove(); } });
+    w.querySelector('.famNo').onclick = function () { w.remove(); };
+    return w;
+  }
+  var FAM_BUSY = false;
+  async function openFamily(recs, firstId) {
+    if (FAM_BUSY) return;
+    var need = recs.filter(function (r) { return !tabFind(r); });
+    if (need.length > TAB_MAX - TABS.length) { pickFamily(recs, firstId); return; }
+    FAM_BUSY = true;
+    var bad = [];
+    try {
+      for (var i = 0; i < need.length; i++) {      // एक-एक करके; एक में ग़लती हो तो बाकी खुलें
+        var ok = false;
+        try { ok = await openResult(need[i]); } catch (e) { ok = false; }
+        if (!ok || !tabFind(need[i])) bad.push(need[i].name || L('संदर्भ ', 'Ref ') + need[i].ref);
+      }
+      var go = null;
+      recs.forEach(function (r) { if (r.id === firstId && tabFind(r)) go = tabFind(r); });
+      if (!go) recs.forEach(function (r) { if (!go) go = tabFind(r); });
+      if (go) tabGo(go);
+      if (bad.length) toast(L('ये नहीं खुलीं: ', 'Could not open: ') + bad.join(' · '));
+    } finally { FAM_BUSY = false; }
+  }
+  // जगह कम हो तो चुनने की पेटी; अपने-आप कोई tab बंद नहीं होता
+  function pickFamily(recs, firstId) {
+    var free = TAB_MAX - TABS.length;
+    var w = famModal('famPick', '<h3>' + L('कौन-सी कुंडलियाँ खोलें?', 'Which kundlis to open?') + '</h3><div class="famHint">' +
+      (free ? L(TAB_MAX + ' तक कुंडलियाँ साथ खुलती हैं। अभी ' + free + ' जगह ख़ाली है।', 'Up to ' + TAB_MAX + ' kundlis open together. ' + free + ' free now.')
+        : L('सब ' + TAB_MAX + ' जगह भरी हैं। पहले कोई tab बंद करें।', 'All ' + TAB_MAX + ' places are full. Close a tab first.')) + '</div>' +
+      recs.map(function (r) {
+        var op = !!tabFind(r);
+        return '<label><input type="checkbox" value="' + r.id + '"' + (op ? ' disabled checked data-op="1"' : '') + '>' + esc(r.name || L('संदर्भ ', 'Ref ') + r.ref) + '<i>' + (op ? L('खुली है', 'open') : esc(r.date || '')) + '</i></label>';
+      }).join('') + '<div class="famBtns"><button type="button" class="btn amber famYes">' + L('खोलें', 'Open') + '</button><button type="button" class="btn famNo">' + L('रद्द', 'Cancel') + '</button></div>');
+    var boxes = [].slice.call(w.querySelectorAll('input:not([data-op])'));
+    function sync() {
+      var n = boxes.filter(function (b) { return b.checked; }).length;
+      boxes.forEach(function (b) { b.disabled = !b.checked && n >= free; });
+      w.querySelector('.famYes').disabled = !n;
+    }
+    boxes.forEach(function (b) { b.addEventListener('change', sync); });
+    sync();
+    w.querySelector('.famYes').onclick = function () {
+      var ids = boxes.filter(function (b) { return b.checked; }).map(function (b) { return +b.value; });
+      w.remove();
+      var sel = recs.filter(function (r) { return ids.indexOf(r.id) >= 0; });
+      openFamily(sel, ids.indexOf(firstId) >= 0 ? firstId : sel[0].id);
+    };
+  }
+  // खुली tabs को एक परिवार बनाना: केवल `family` बदलता है, गणना नहीं
+  function openFamilySave() {
+    var tabs = TABS.slice(), names = families();
+    var w = famModal('famSave', '<h3>' + L('👪 परिवार save करें', '👪 Save as family') + '</h3>' +
+      '<input class="inp" id="famSaveName" list="famSaveDL" maxlength="60" autocomplete="off" placeholder="' + L('जैसे: श्यामलाल का परिवार', 'e.g. Shyamlal family') + '"><datalist id="famSaveDL">' +
+      names.map(function (f) { return '<option value="' + esc(f.name) + '"></option>'; }).join('') + '</datalist>' +
+      tabs.map(function (t, i) {
+        var r = tabSaved(t), fam = r && String(r.family || '').trim();
+        return '<label><input type="checkbox" value="' + i + '"' + (!r ? ' disabled' : fam ? '' : ' checked') + '>' + esc(tabTitle(t)) + '<i>' + (!r ? L('पहले सहेजें', 'save it first') : esc(fam || '')) + '</i></label>';
+      }).join('') + '<div class="famBtns"><button type="button" class="btn amber famYes">' + L('सहेजें', 'Save') + '</button><button type="button" class="btn famNo">' + L('रद्द', 'Cancel') + '</button></div>');
+    var inp = $('famSaveName'), boxes = [].slice.call(w.querySelectorAll('input[type=checkbox]')), touched = {};
+    boxes.forEach(function (b) { b.addEventListener('change', function () { touched[b.value] = 1; }); });
+    // लिखे हुए परिवार के सदस्य पहले से टिक रहें; दूसरे परिवार वाले बिना टिक
+    inp.addEventListener('input', function () {
+      boxes.forEach(function (b) {
+        var r = tabSaved(tabs[+b.value]); if (!r || touched[b.value] || !famKey(r.family)) return;
+        b.checked = famKey(r.family) === famKey(inp.value);
+      });
+    });
+    function save() {
+      var name = famName(inp.value);
+      if (!name) { toast(L('पहले परिवार का नाम लिखें', 'Type a family name first')); inp.focus(); return; }
+      var sel = boxes.filter(function (b) { return b.checked; }).map(function (b) { return tabSaved(tabs[+b.value]); }).filter(Boolean);
+      if (!sel.length) { toast(L('कम से कम एक कुंडली चुनें', 'Choose at least one kundli')); return; }
+      var clean = !formDirty();
+      sel.forEach(function (r) { r.family = name; });
+      if (saveState() === false) return;
+      // form में वही कुंडली खुली हो तो वहाँ भी यही नाम, नहीं तो अगली बार सहेजने पर मिट जाता
+      var inForm = sel.some(function (r) { return r.id === currentId; });
+      renderFamilies(inForm ? name : $('fFamily').value);
+      if (inForm && clean) FORM_SIG = formSig();
+      w.remove();
+      toast(name + ': ' + L(famCount(sel.length) + ' सहेजे', famCount(sel.length) + ' saved'));
+    }
+    w.querySelector('.famYes').onclick = save;
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+    inp.focus();
+  }
+  function openFamilyModal() { $('familyModal').hidden = false; $('familyName').value = ''; $('familyName').focus(); }
+  function closeFamilyModal() { $('familyModal').hidden = true; }
+  function createFamily() {
+    var n = famName($('familyName').value);
+    if (!n) { toast(L('पहले परिवार का नाम लिखें', 'Type a family name first')); return; }
+    renderFamilies(n); closeFamilyModal();
+    toast(L('अब कुंडली सहेजें — परिवार जुड़ जाएगा', 'Now save the kundli to add it to the family'));
+  }
+
   function renderList(filter) {
+    renderFamilies($('fFamily').value);            // बैकअप/मिटाने के बाद भी परिवारों की सूची ताज़ी
     var el = $('list');
     var q = ((filter && filter.q) || '').trim();
     $('count').textContent = L('कुल कुंडलियाँ: ', 'Total kundlis: ') + state.records.length;
@@ -660,6 +797,7 @@
     $('fRef').value = r.ref;
     $('fName').value = r.name || '';
     renderGroups(); $('fGroup').value = r.group || state.groups[0];
+    renderFamilies(r.family || '');
     var gs = document.getElementsByName('gender');
     for (var j = 0; j < gs.length; j++) gs[j].checked = (gs[j].value === (r.gender || 'पुरुष'));
     $('fMobile').value = r.mobile || '';
@@ -955,6 +1093,7 @@
       rec.tz = tzUse;
       if (DST_PICK === 'second') rec.dstPick = 'second';
     }
+    var fam = famName($('fFamily').value); if (fam) rec.family = fam;   // ख़ाली हो तो खाना ही नहीं
     return { rec: rec, errs: errs };
   }
 
@@ -1021,7 +1160,7 @@
     saveState();
     refreshFormTitle();
     $('fRef').value = isNew ? state.nextRef : rec.ref;
-    renderList();
+    renderList(); renderFamilies(rec.family || '');
     FORM_SIG = formSig(); renderTabs();
     if (!silent) toast(L('✅ सहेज दिया — संदर्भ क्रमांक ', '✅ Saved — Ref No. ') + rec.ref);
     return rec;
@@ -1041,7 +1180,7 @@
     applyDefaultPlace();
     var gs = document.getElementsByName('gender');
     for (var j = 0; j < gs.length; j++) gs[j].checked = false;   // चरण 3: पहले से कुछ चुना न हो
-    renderGroups();
+    renderGroups(); renderFamilies('');
     $('fRef').value = state.nextRef;
     refreshFormTitle();
     clearErr(); updateHour12(); updateFormOk(); renderList();
@@ -1674,7 +1813,7 @@
   }
   function renderChart() {
     $('rChart').innerHTML = (RCHART === 'north') ? northSvgString() : southSvgString();
-    renderMidBand();
+    renderMidBand(); renderBadhak();
     hovClear(); hovWire(); plTipWire();
   }
   // ---------- राउंड 66 / टास्क 10 (ख): राहु-केतु मध्य बिंदु की छोटी पेटी ----------
@@ -1924,7 +2063,7 @@
     var b = RESULT.bnn, asc = b.ascendant.rashi;
     var byH = {};
     b.planets.forEach(function (p) { var h = ((p.rashi - asc + 12) % 12) + 1; (byH[h] = byH[h] || []).push(p); });
-    var T = '';
+    var T = '', BD = bdkOn() ? bdkCalc(RMODE) : null;
     for (var h = 1; h <= 12; h++) {
       var lines = [];
       var cp = b.cusps[h - 1];
@@ -1938,13 +2077,22 @@
       var sp = big ? 13.2 : 14.4;
       if (big && (h === 1 || h === 7)) sp = 11.2; // चोटी/तल का कोना पतला — पंक्ति भाव के भीतर रहे
       var cx = 3 + NC[h - 1][0] * 334, cy = 3 + NC[h - 1][1] * 334;
-      var fit = nFit(h, lines, size, sp, cx, cy);
+      var fit = nFit(h, lines.map(function (L) { return bdkKind(BD, L) ? { t: L.t + '  ' } : L; }), size, sp, cx, cy);
+      if (BD && lines.some(function (L) { return bdkKind(BD, L); })) {      // गोले के कारण अंक चौखट की रेखा की ओर न खिसके
+        var f0 = nFit(h, lines, size, sp, cx, cy); fit.cy = f0.cy < 170 ? Math.max(fit.cy, f0.cy) : Math.min(fit.cy, f0.cy);
+      }
       cx = fit.cx; cy = fit.cy;
       var y0 = cy - (lines.length * sp) / 2;
       T += '<g class="house" data-house="' + h + '" font-size="12" text-anchor="middle">';
       lines.forEach(function (L, i) {
         var at = (L.pl ? ' class="pl" data-pl="' + L.pl + '" data-house="' + h + '"' : (L.bh ? ' class="bhx" data-bh="' + L.bh + '" data-house="' + h + '"' : ''));
-        T += '<text x="' + cx.toFixed(1) + '" y="' + (y0 + (i + 1) * sp - size * 0.3).toFixed(1) + '"' + (big ? ' font-size="11"' : '') + ' font-weight="' + L.w + '" fill="' + L.c + '"' + at + '>' + L.t + '</text>';
+        var kd = bdkKind(BD, L), tx = cx, ty = y0 + (i + 1) * sp - size * 0.3;
+        if (kd) {
+          var br = big ? 5.2 : 6, tw = bdkTextW(L.t, size, L.w);
+          tx = Math.max(cx, tw / 2 + 2 * br + 4, Math.min(cx + br + 1, 333 - tw / 2));   // गोला चौखट की रेखा पर न चढ़े
+          T += bdkSvg(tx - tw / 2 - 2 - br, ty - size * 0.35, br, kd === 'g');
+        }
+        T += '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '"' + (big ? ' font-size="11"' : '') + ' font-weight="' + L.w + '" fill="' + L.c + '"' + at + '>' + L.t + '</text>';
       });
       T += '</g>';
     }
@@ -1961,7 +2109,7 @@
     var cuspByR = {};
     b.cusps.forEach(function (c) { (cuspByR[c.rashi] = cuspByR[c.rashi] || []).push(c); });
     var grid = [[11, 0, 1, 2], [10, -1, -1, 3], [9, -1, -1, 4], [8, 7, 6, 5]];
-    var cell = 135, s = '';
+    var cell = 135, s = '', BD = bdkOn() ? bdkCalc(RMODE) : null;
     for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
       var ri = grid[r][c], x = c * cell, y = r * cell;
       if (ri === -1) continue;
@@ -1976,7 +2124,10 @@
       (byR[ri] || []).forEach(function (p) { lines.push({ t: (SHORT[p.key] || p.short) + ((p.retro && p.key !== 'rahu' && p.key !== 'ketu') ? '#' : '') + ' ' + fmtDeg(p.degInSign), c: COLORS[p.key] || '#334155', w: 600, pl: p.key }); });
       lines.forEach(function (ln, i) {
         var at = (ln.pl ? ' class="pl" data-pl="' + ln.pl + '" data-house="' + hno + '"' : (ln.bh ? ' class="bhx" data-bh="' + ln.bh + '" data-house="' + hno + '"' : ''));
-        s += '<text x="' + (x + 8) + '" y="' + (y + 21 + i * 19.5) + '" font-size="16.5" font-weight="' + ln.w + '" fill="' + ln.c + '"' + at + '>' + ln.t + '</text>';
+        var kd = bdkKind(BD, ln), lx = x + 8;
+        if (kd === 'g') { lx = x + 21; s += bdkSvg(x + 11.5, y + 15.2 + i * 19.5, 7.6, true); }
+        else if (kd) s += bdkSvg((cuspByR[ri] || []).length > 1 ? lx + bdkTextW(ln.t, 16.5, ln.w) + 12 : x + cell - 13, y + 15.2 + i * 19.5, 7.6, false);
+        s += '<text x="' + lx + '" y="' + (y + 21 + i * 19.5) + '" font-size="16.5" font-weight="' + ln.w + '" fill="' + ln.c + '"' + at + '>' + ln.t + '</text>';
       });
     }
     s += '<rect x="135" y="135" width="270" height="270" fill="#fffdf3" stroke="#e3d2a6"/>';
@@ -1985,11 +2136,80 @@
     var mb = midMode ? midBandSvg('south', midMode) : '';
     return '<svg class="nchart" xmlns="http://www.w3.org/2000/svg" viewBox="-132 -72 804 736" width="804" height="736"><g font-family="sans-serif">' + tg + s + mb + '</g></svg>';
   }
+
+  // ---------- बाधक भाव और बाधक भाव का ग्रह ----------
+  var BDK_LORDS = ['mars','venus','mercury','moon','sun','mercury','venus','mars','jupiter','saturn','saturn','jupiter'];
+  function bdkOn() { return SETTINGS.showBadhak !== false; }
+  function bdkCalc(mode) {
+    var sp = RESULT && RESULT.tables && RESULT.tables.special && RESULT.tables.special[mode];
+    if (!sp || !sp.directors || !sp.inBhava) return null;
+    var pc = RESULT.tables.planet[mode], bc = RESULT.tables.bhava[mode], R = function (l) { return Math.floor((((l % 360) + 360) % 360) / 30); };
+    var seats = {}; RESULT.bnn.planets.forEach(function (p) { seats[p.key] = R(p.longitude); });
+    if (mode === 'AP') (RESULT.exchanges || []).forEach(function (x) { var t = seats[x[0]]; seats[x[0]] = seats[x[1]]; seats[x[1]] = t; });
+    var cs = RESULT.bnn.cusps.map(function (c) { return R(c.longitude); }), number = [11, 3, 7][cs[0] % 3], sign = (cs[0] + number - 1) % 12, lord = BDK_LORDS[sign];
+    var starts = []; cs.forEach(function (x, i) { if (x === sign) starts.push(i + 1); });
+    var bhava = !starts.length ? null : (starts.indexOf(number) >= 0 ? number : starts[0]);
+    var seated = bhava ? sp.inBhava[bhava].map(function (x) { return x.key; }).filter(function (k) { return seats[k] === sign; }) : [];
+    // भार: भाव और राशि दोनों में बैठा ग्रह; ऐसा कोई न हो तो राशि का स्वामी
+    var dir = bhava ? sp.directors[bhava] : null;
+    var holder = seated.indexOf(dir) >= 0 ? dir : (seated[0] || lord);
+    var nodes = seated.filter(function (k) { return (k === 'rahu' || k === 'ketu') && k !== holder; });
+    var all = [holder].concat(nodes);
+    var hit = function (e, row) { var s = e && (e.key || e.from); return !!e && s !== row && all.indexOf(s) >= 0 && e.percent >= 1; };
+    var touch = {}, main = [];
+    RESULT.order.forEach(function (k) {
+      var l = (pc[k] || {}).list1579 || [];
+      for (var i = 0; i < l.length; i++) if (hit(l[i], k)) { touch[k] = { main: i === 0, p: Math.round(l[i].percent) }; if (i === 0) main.push(k); break; }
+    });
+    return { sign: sign, lord: lord, bhava: bhava, holder: holder, seated: seated, nodes: nodes, all: all, hit: hit, touch: touch, main: main };
+  }
+  function bdkB(full) { return '<span class="bdkB' + (full ? ' f' : '') + '" title="' + (full ? L('बाधक ग्रह', 'Badhaka planet') : L('बाधक घर', 'Badhaka house')) + '">B</span>'; }
+  function bdkMark(td, e, b, row) { return (b && b.hit(e, row)) ? td.replace(/<\/td>$/, bdkB(true) + '</td>') : td; }
+  function bdkLine(b) {
+    return '<div class="bdkLine">' + L('बाधक राशि ', 'Badhaka sign ') + '<b>' + rashiName(b.sign) + '</b> · ' + L('बाधक भाव ', 'Badhaka house ') + '<b>' + (b.bhava ? 'B' + pad2(b.bhava) + bdkB(false) : L('नहीं', 'none')) + '</b> · ' +
+      L('भार ', 'held by ') + '<b>' + pNoHash(b.holder) + bdkB(true) + '</b>' + (b.nodes.length ? L(' · साथ में ', ' · with ') + '<b>' + b.nodes.map(pNoHash).join(', ') + bdkB(true) + '</b>' : '') + (b.holder !== b.lord ? L(' (स्वामी ' + pNoHash(b.lord) + ' मुक्त)', ' (lord ' + pNoHash(b.lord) + ' free)') : '') + '</div>';
+  }
+  function bdkCell(b, k) {
+    if (k === b.holder) return L('बाधक भाव का ग्रह', 'Badhaka planet') + bdkB(true);
+    var o = [];
+    if (b.seated.indexOf(k) >= 0) o.push(L('बैठा', 'seated'));
+    if (b.touch[k]) o.push((b.touch[k].main ? L('मुख्य ', 'main ') : L('उप ', 'sub ')) + b.touch[k].p + '%');
+    return (o.join(' · ') || '—') + (b.nodes.indexOf(k) >= 0 ? bdkB(true) : '');
+  }
+  function bdkTip() { return L('लग्न की राशि से: चर 11वाँ, स्थिर 3रा, द्विस्वभाव 7वाँ। आयु, स्वास्थ्य और आचरण के प्रश्न में देखिए; धन, भूमि और काम के प्रश्न में नहीं।', 'From the Lagna sign: movable 11th, fixed 3rd, dual 7th. Use it for longevity, health and conduct; not for money, land or work.'); }
+  function bdkWho(b) { return b.all.map(pNoHash).join(', '); }
+  function bdkHouse(b) { return b.bhava ? 'B' + pad2(b.bhava) : L('भाव नहीं', 'no house'); }
+  function bdkMain(b) { return L('मुख्य: ', 'Main: ') + (b.main.map(pNoHash).join(', ') || '—'); }
+  function bdkValue(b) { return bdkWho(b) + bdkB(true) + ' · ' + bdkHouse(b) + (b.bhava ? bdkB(false) : ''); }
+  function renderBadhak() {
+    var pane = $('pBadhak'); if (!pane) return;
+    var b = bdkOn() ? bdkCalc(RMODE) : null; pane.hidden = !b; if (!b) return;
+    pane.title = bdkTip();
+    $('rBdkV').innerHTML = bdkValue(b); $('rBdkN').textContent = bdkMain(b);
+  }
+  function bdkHtml(mode) {
+    var b = bdkOn() ? bdkCalc(mode) : null; if (!b) return '';
+    return '<div class="pBdk"><div class="pmt">' + esc(L('बाधक', 'Badhaka')) + '</div><div class="pmc">' + bdkValue(b) + '</div><div class="pmn">' + esc(bdkMain(b)) + '</div></div>';
+  }
+  // चार्ट (screen, print, PNG तीनों) में गोल B
+  var BDK_CTX = null;
+  function bdkTextW(t, size, w) {
+    if (BDK_CTX === null) { try { BDK_CTX = document.createElement('canvas').getContext('2d') || false; } catch (e) { BDK_CTX = false; } }
+    if (!BDK_CTX) return t.length * size * 0.58;
+    BDK_CTX.font = w + ' ' + size + 'px sans-serif';
+    return BDK_CTX.measureText(t).width;
+  }
+  function bdkSvg(cx, cy, r, full) {
+    return '<g class="bdkG"><title>' + (full ? L('बाधक ग्रह', 'Badhaka planet') : L('बाधक घर', 'Badhaka house')) + '</title><circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r + '" fill="' + (full ? '#A7E8E0' : '#ffffff') + '" stroke="#14A098" stroke-width="1.3"/><text x="' + cx.toFixed(1) + '" y="' + (cy + r * 0.52).toFixed(1) + '" text-anchor="middle" font-size="' + (r * 1.45).toFixed(1) + '" font-weight="700" fill="#0B5F59">B</text></g>';
+  }
+  // पंक्ति पर कौन-सा चिह्न: 'g' = बाधक ग्रह, 'b' = बाधक घर
+  function bdkKind(b, ln) { return !b ? '' : (ln.pl && b.all.indexOf(ln.pl) >= 0) ? 'g' : (ln.bh && ln.bh === b.bhava) ? 'b' : ''; }
   function renderBhava() {
     hidePlTip(); hideBhTip();
     var T = curT();
     var bc = T.tables.bhava[RMODE], sp = T.tables.special[RMODE];
-    var i, n, html = '';
+    var i, n, html = '', B = (bdkOn() && !RTRANSIT) ? bdkCalc(RMODE) : null, bt = bdkOn() ? ' bdkT' : '';
+    var hb = function (n) { return B && B.bhava === n ? bdkB(false) : ''; };
     if (RBHAVA_TAB === '159' || RBHAVA_TAB === '1579') {
       var key = RBHAVA_TAB === '159' ? 'list159' : 'list1579';
       var max = 0;
@@ -1997,11 +2217,11 @@
       var TM = RTRANSIT ? trRetro() : null;   // भाग B: भाव-पंक्तियों के सदस्य गोचर-ग्रह हैं
       for (n = 1; n <= 12; n++) {
         var list = bc[String(n)][key] || [];
-        html += '<tr><td class="rlab" data-lord="' + n + '">B' + pad2(n) + '</td>';
-        for (i = 0; i < max; i++) html += entTd(list[i], i, TM);
+        html += '<tr><td class="rlab" data-lord="' + n + '">B' + pad2(n) + hb(n) + '</td>';
+        for (i = 0; i < max; i++) html += i ? entTd(list[i], i, TM) : bdkMark(entTd(list[i], i, TM), list[i], B);
         html += '</tr>';
       }
-      $('rBhava').innerHTML = '<table class="coltbl">' + html + '</table>';
+      $('rBhava').innerHTML = '<table class="coltbl' + bt + '">' + html + '</table>';
       return;
     }
     if (RBHAVA_TAB === 'brsss') {
@@ -2021,16 +2241,16 @@
     for (n = 1; n <= 12; n++) {
       var inb = (sp.inBhava[n] || []).map(function (x) { return codeFor(x.key, RTRANSIT, TM2); }).join(', ') || '—';
       var instar = (sp.inStarOf[n] || []).map(function (k) { return codeFor(k, RTRANSIT, TM2); }).join(', ') || '—';
-      html += '<tr><td class="rlab" data-lord="' + n + '">B' + pad2(n) + '</td><td class="entc plbtn" data-pl="' + sp.lords[n] + '">' + pNoHash(sp.lords[n]) + '</td><td class="entc">' + inb + '</td><td class="entc">' + instar + '</td><td class="entc">' + pNoHash(sp.directors[n]) + '</td></tr>';
+      html += '<tr><td class="rlab" data-lord="' + n + '">B' + pad2(n) + hb(n) + '</td><td class="entc plbtn" data-pl="' + sp.lords[n] + '">' + pNoHash(sp.lords[n]) + '</td><td class="entc">' + inb + '</td><td class="entc">' + instar + '</td><td class="entc">' + pNoHash(sp.directors[n]) + '</td></tr>';
     }
-    $('rBhava').innerHTML = '<table class="coltbl">' + html + '</table>';
+    $('rBhava').innerHTML = (B ? bdkLine(B) : '') + '<table class="coltbl">' + html + '</table>';
   }
   function renderPlanet() {
     hidePlTip(); hideBhTip();
     var T = curT();
     var pc = T.tables.planet[RMODE], sp = T.tables.special[RMODE];
     var astro = (T.astro && T.astro[RMODE]) || {};
-    var i, html = '';
+    var i, html = '', B = (bdkOn() && !RTRANSIT) ? bdkCalc(RMODE) : null, bt = bdkOn() ? ' bdkT' : '';
     if (RPLANET_TAB === '1579' || RPLANET_TAB === '159') {
       var key = RPLANET_TAB === '1579' ? 'list1579' : 'list159';
       var max = 0;
@@ -2039,12 +2259,12 @@
       RESULT.order.forEach(function (k) {
         var list = (pc[k] || {})[key] || [];
         html += '<tr><td class="rlab plbtn" data-pl="' + k + '">' + pLab(k) + '</td>';
-        for (i = 0; i < cols; i++) html += entTd(list[i], i, undefined, RTRANSIT ? null : RMODE);
+        for (i = 0; i < cols; i++) { var td = entTd(list[i], i, undefined, RTRANSIT ? null : RMODE); html += i ? td : bdkMark(td, list[i], B, k); }
         var partner = astro[k];
         html += '<td class="entc cep">' + (partner ? esc(codeFor(partner, RTRANSIT)) : '—') + '</td>';
         html += '</tr>';
       });
-      $('rPlanet').innerHTML = '<table class="coltbl">' + html + '</table>';
+      $('rPlanet').innerHTML = '<table class="coltbl' + bt + '">' + html + '</table>';
       return;
     }
     if (RPLANET_TAB === 'r311') {
@@ -2066,7 +2286,7 @@
       return;
     }
     if (RPLANET_TAB === 'special') {
-      html += '<tr><th></th><th>' + L('स्वामी', 'LORD') + '</th><th>' + L('बैठा → देता', 'sits → gives') + '</th><th>' + L('तारा', 'STAR') + '</th><th>' + L('फलदाता', 'LORDSHIP') + '</th></tr>';
+      html += '<tr><th></th><th>' + L('स्वामी', 'LORD') + '</th><th>' + L('बैठा → देता', 'sits → gives') + '</th><th>' + L('तारा', 'STAR') + '</th><th>' + L('फलदाता', 'LORDSHIP') + '</th>' + (B ? '<th title="' + esc(bdkTip()) + '">' + L('बाधक', 'BADHAKA') + '</th>' : '') + '</tr>';
       RESULT.order.forEach(function (k) {
         var r = sp.rows[k] || {};
         var owns = (r.owns && r.owns.length) ? r.owns.join(',') : '—';
@@ -2074,9 +2294,9 @@
         var sits = (r.sitsAt != null) ? pad2(r.sitsAt) + ' → ' + gives : gives;
         var star = r.starLord ? pNoHash(r.starLord) + ' - ' + r.starAt : '—';
         var sg = (r.starGives && r.starGives.length) ? r.starGives.join(',') : '—';
-        html += '<tr><td class="rlab plbtn" data-pl="' + k + '">' + pSpecLab(k) + '</td><td class="entc">' + owns + '</td><td class="entc">' + sits + '</td><td class="entc">' + star + '</td><td class="entc">' + sg + '</td></tr>';
+        html += '<tr><td class="rlab plbtn" data-pl="' + k + '">' + pSpecLab(k) + '</td><td class="entc">' + owns + '</td><td class="entc">' + sits + '</td><td class="entc">' + star + '</td><td class="entc">' + sg + '</td>' + (B ? '<td class="entc bdkC">' + bdkCell(B, k) + '</td>' : '') + '</tr>';
       });
-      $('rPlanet').innerHTML = '<table class="coltbl">' + html + '</table>';
+      $('rPlanet').innerHTML = (B ? bdkLine(B) : '') + '<table class="coltbl">' + html + '</table>';
       return;
     }
     var maxP = 0;
@@ -2314,7 +2534,7 @@
   // form में कुछ लिखा है जो अभी सहेजा नहीं? तो उसे कभी न हटाओ
   function formSig() {
     var g = ''; [].forEach.call(document.getElementsByName('gender'), function (x) { if (x.checked) g = x.value; });
-    return ['fName', 'fMobile', 'fGroup', 'fDate', 'fTime', 'fPlace', 'fLat', 'fLon'].map(function (id) { return $(id).value; }).concat(g).join('|');
+    return ['fName', 'fMobile', 'fGroup', 'fFamily', 'fDate', 'fTime', 'fPlace', 'fLat', 'fLon'].map(function (id) { return $(id).value; }).concat(g).join('|');
   }
   function formDirty() {
     if (FORM_SIG !== null) return formSig() !== FORM_SIG;
@@ -2339,6 +2559,7 @@
         '<button type="button" class="kx" data-x="' + i + '" title="' + L('tab बंद करें (कुंडली सुरक्षित रहेगी)', 'Close tab (the kundli stays saved)') + '" aria-label="' + L('बंद करें: ', 'Close: ') + nm + '">✕</button></span>';
     });
     h += '<button type="button" class="kadd" id="tabAdd">' + L('＋ कुंडली खोलें', '＋ Open Kundli') + '</button>';
+    if (TABS.length >= 2) h += '<button type="button" class="kadd" id="tabFam">' + L('👪 परिवार save करें', '👪 Save as family') + '</button>';
     bar.innerHTML = h;
     bar.scrollLeft = x0;
     var a = bar.querySelector('.ktab.on');
@@ -2357,23 +2578,25 @@
     var w = document.createElement('div');
     w.id = 'tabPick';
     w.innerHTML = '<div class="tpBox" role="dialog" aria-label="' + L('कुंडली खोलें', 'Open Kundli') + '">' +
-      '<input class="inp" id="tpQ" autocomplete="off" placeholder="' + L('नाम, संदर्भ या मोबाइल…', 'Name, Ref or mobile…') + '">' +
+      '<input class="inp" id="tpQ" autocomplete="off" placeholder="' + L('नाम, संदर्भ, परिवार या मोबाइल…', 'Name, Ref, family or mobile…') + '">' +
       '<div id="tpList"></div>' +
       '<button type="button" class="btn amber" id="tpNew">' + L('नई जन्मपत्री बनाएँ', 'Create a new kundli') + '</button></div>';
     document.body.appendChild(w);
     var box = w.firstChild, r = $('tabAdd').getBoundingClientRect(), vw = document.documentElement.clientWidth;
     box.style.top = (r.bottom + 4) + 'px';
     box.style.left = Math.max(8, Math.min(r.left, vw - box.offsetWidth - 8)) + 'px';
+    var FAMS = families();
     function list() {
       var q = $('tpQ').value.trim().toLowerCase(), MAXR = 100;
       var rows = state.records.filter(function (x) {
-        return !q || [x.ref, x.name || '', x.mobile || ''].join(' ').toLowerCase().indexOf(q) > -1;
+        return !q || [x.ref, x.name || '', x.family || '', x.mobile || ''].join(' ').toLowerCase().indexOf(q) > -1;
       }).sort(function (a, b) { return (b.ref || 0) - (a.ref || 0); });
       var h = rows.slice(0, MAXR).map(function (x) {
         return '<button type="button" class="tpRow" data-id="' + x.id + '"><b>' + (x.ref == null ? '' : x.ref) + '</b><span class="tpN">' + esc(x.name || '—') + '</span><span class="tpD">' + esc(x.date || '') + '</span>' +
           (tabFind(x) ? '<span class="tpO">' + L('खुली है', 'open') + '</span>' : '') + '</button>';
       }).join('');
       if (rows.length > MAXR) h += '<div class="tpNote">' + L('और ' + (rows.length - MAXR) + ' हैं — ऊपर नाम लिखकर खोजें', (rows.length - MAXR) + ' more — type a name above to search') + '</div>';
+      h = famRowsHtml(q, FAMS) + h;
       $('tpList').innerHTML = h || '<div class="tpNote">' + L('कोई कुंडली नहीं मिली।', 'No kundli found.') + '</div>';
     }
     list();
@@ -2384,6 +2607,8 @@
     });
     w.addEventListener('mousedown', function (ev) { if (ev.target === w) closeTabPick(); });
     $('tpList').addEventListener('click', function (ev) {
+      var fb = ev.target.closest('.famRow');
+      if (fb) { var f = FAMS[+fb.getAttribute('data-fam')]; closeTabPick(); openFamily(f.recs, f.recs[0].id); return; }
       var b = ev.target.closest('.tpRow'); if (!b) return;
       var id = +b.getAttribute('data-id'), rec = null;
       state.records.forEach(function (x) { if (x.id === id) rec = x; });
@@ -2405,13 +2630,14 @@
       if (x) tabClose(TABS[+x.getAttribute('data-x')]);
       else if (g) tabGo(TABS[+g.getAttribute('data-go')]);
       else if (ev.target.closest('#tabAdd')) openTabPick();
+      else if (ev.target.closest('#tabFam')) openFamilySave();
     });
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape' && document.getElementById('tabPick')) { ev.stopPropagation(); closeTabPick(); return; }
       // Ctrl/Cmd + 1…6 — केवल software में (browser में यह उसका अपना shortcut है)
       if (!(window.desktop && window.desktop.isDesktop) || !(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey) return;
       var m = /^(?:Digit|Numpad)([1-6])$/.exec(ev.code || ''), t = m && TABS[+m[1] - 1];
-      if (!t || document.querySelector('.modalWrap:not([hidden]),.tmWrap:not([hidden]),.gdWrap:not([hidden]),#cnfModal,#owModal')) return;
+      if (!t || document.querySelector('.modalWrap:not([hidden]),.tmWrap:not([hidden]),.gdWrap:not([hidden]),#cnfModal,#owModal,.famWrap')) return;
       ev.preventDefault(); closeTabPick(); tabGo(t);
     }, true);
   }
@@ -3369,7 +3595,7 @@
   function printBhavaBlock(mode, tab) {
     mode = mode || RMODE; tab = tab || RBHAVA_TAB;
     var bc = RESULT.tables.bhava[mode];
-    var n, i, html = '';
+    var n, i, html = '', B = bdkOn() ? bdkCalc(mode) : null, bt = B ? ' bdkP' : '';
     if (tab === 'brsss') {
       var maxB = 0;
       for (n = 1; n <= 12; n++) { var lb0 = (RESULT.brsss && RESULT.brsss[n - 1]) || []; if (lb0.length > maxB) maxB = lb0.length; }
@@ -3384,19 +3610,20 @@
     var key = tab === '1579' ? 'list1579' : 'list159';
     var max = 0;
     for (n = 1; n <= 12; n++) { var l = (bc[String(n)][key] || []).length; if (l > max) max = l; }
+    var hb = function (n) { return B && B.bhava === n ? bdkB(false) : ''; };
     var ms = mode + ' · ' + (mode === 'AP' ? L('परिवर्तन के बाद', 'After Parivartan') : L('परिवर्तन से पहले', 'Before Parivartan'));
     for (n = 1; n <= 12; n++) {
-      html += '<tr><td class="rlab" data-lord="' + n + '">B' + pad2(n) + '</td>';
+      html += '<tr><td class="rlab" data-lord="' + n + '">B' + pad2(n) + hb(n) + '</td>';
       var list = bc[String(n)][key] || [];
-      for (i = 0; i < max; i++) { var e = pEnt(list[i], i); html += '<td class="entc ' + (e ? e.c : '') + '">' + (e ? esc(e.t) : '') + '</td>'; }
+      for (i = 0; i < max; i++) { var e = pEnt(list[i], i); html += '<td class="entc ' + (e ? e.c : '') + '">' + (e ? esc(e.t) : '') + (e && i === 0 && B && B.hit(list[0]) ? bdkB(true) : '') + '</td>'; }
       html += '</tr>';
     }
-    return '<div class="pBlock"><div class="pTitle">' + L('भाव Combination', 'BHAVA Combination') + ' — NATAL — ' + ms + '</div><table class="pcols">' + html + '</table></div>';
+    return '<div class="pBlock"><div class="pTitle">' + L('भाव Combination', 'BHAVA Combination') + ' — NATAL — ' + ms + '</div><table class="pcols' + bt + '">' + html + '</table></div>';
   }
   function printPlanetBlock(mode, tab) {
     mode = mode || RMODE; tab = tab || RPLANET_TAB;
     var pc = RESULT.tables.planet[mode];
-    var n, i, html = '';
+    var n, i, html = '', B = bdkOn() ? bdkCalc(mode) : null, bt = B ? ' bdkP' : '';
     if (tab === 'prsss') {
       var maxP = 0;
       RESULT.order.forEach(function (k) { var l = (RESULT.prsss[k] || []).length; if (l > maxP) maxP = l; });
@@ -3417,12 +3644,12 @@
     RESULT.order.forEach(function (k) {
       var list = (pc[k] || {})[key] || [];
       html += '<tr><td class="rlab">' + esc(pLabNat(k)) + '</td>';
-      for (i = 0; i < cols; i++) { var e = pEnt(list[i], i, mode); html += '<td class="entc ' + (e ? e.c : '') + '">' + (e ? esc(e.t) : '') + '</td>'; }
+      for (i = 0; i < cols; i++) { var e = pEnt(list[i], i, mode); html += '<td class="entc ' + (e ? e.c : '') + '">' + (e ? esc(e.t) : '') + (e && i === 0 && B && B.hit(list[0], k) ? bdkB(true) : '') + '</td>'; }
       var partner = astro[k];
       html += '<td class="entc cep">' + (partner ? esc(SHORT[partner] || partner) : '') + '</td>';
       html += '</tr>';
     });
-    return '<div class="pBlock"><div class="pTitle">' + L('ग्रह Combination', 'PLANET Combination') + ' — NATAL — ' + ms + '</div><table class="pcols">' + html + '</table></div>';
+    return '<div class="pBlock"><div class="pTitle">' + L('ग्रह Combination', 'PLANET Combination') + ' — NATAL — ' + ms + '</div><table class="pcols' + bt + '">' + html + '</table></div>';
   }
   // राउंड 66 / टास्क 10-ख: 3-11 तालिका — बिलकुल वही जो screen पर (सदा NATAL का mode)
   function printPlanetBlock311(mode) {
@@ -3448,18 +3675,20 @@
   function printBhavaSpecial(mode) {
     mode = mode || RMODE;
     var sp = RESULT.tables.special[mode];
+    var B = bdkOn() ? bdkCalc(mode) : null;
     var html = '<tr><th></th><th>' + L('स्वामी', 'LORD') + '</th><th>' + L('बैठे ग्रह (A)', 'PLANETS(A)') + '</th><th>' + L('तारा (A) में', 'IN STAR OF A') + '</th><th>' + L('फलदाता', 'LORDSHIP') + '</th></tr>';
     for (var n = 1; n <= 12; n++) {
       var inb = (sp.inBhava[n] || []).map(function (x) { return pCode(x.key); }).join(', ') || '—';
       var instar = (sp.inStarOf[n] || []).map(function (k) { return pCode(k); }).join(', ') || '—';
-      html += '<tr><td class="rlab" data-lord="' + n + '">B' + pad2(n) + '</td><td class="entc plbtn" data-pl="' + sp.lords[n] + '">' + pNoHash(sp.lords[n]) + '</td><td class="entc">' + inb + '</td><td class="entc">' + instar + '</td><td class="entc">' + pNoHash(sp.directors[n]) + '</td></tr>';
+      html += '<tr><td class="rlab" data-lord="' + n + '">B' + pad2(n) + (B && B.bhava === n ? bdkB(false) : '') + '</td><td class="entc plbtn" data-pl="' + sp.lords[n] + '">' + pNoHash(sp.lords[n]) + '</td><td class="entc">' + inb + '</td><td class="entc">' + instar + '</td><td class="entc">' + pNoHash(sp.directors[n]) + '</td></tr>';
     }
-    return '<div class="pBlock"><div class="pTitle">BHAVA COMBINATION — NATAL — SPECIAL — ' + mode + '</div><table>' + html + '</table></div>';
+    return '<div class="pBlock"><div class="pTitle">BHAVA COMBINATION — NATAL — SPECIAL — ' + mode + '</div>' + (B ? bdkLine(B) : '') + '<table>' + html + '</table></div>';
   }
   function printPlanetSpecial(mode) {
     mode = mode || RMODE;
     var sp = RESULT.tables.special[mode];
-    var html = '<tr><th></th><th>' + L('स्वामी', 'LORD') + '</th><th>' + L('बैठा → देता', 'sits → gives') + '</th><th>' + L('तारा', 'STAR') + '</th><th>' + L('फलदाता', 'LORDSHIP') + '</th></tr>';
+    var B = bdkOn() ? bdkCalc(mode) : null;
+    var html = '<tr><th></th><th>' + L('स्वामी', 'LORD') + '</th><th>' + L('बैठा → देता', 'sits → gives') + '</th><th>' + L('तारा', 'STAR') + '</th><th>' + L('फलदाता', 'LORDSHIP') + '</th>' + (B ? '<th>' + L('बाधक', 'BADHAKA') + '</th>' : '') + '</tr>';
     RESULT.order.forEach(function (k) {
       var r = sp.rows[k] || {};
       var owns = (r.owns && r.owns.length) ? r.owns.join(',') : '—';
@@ -3467,9 +3696,9 @@
       var sits = (r.sitsAt != null) ? pad2(r.sitsAt) + ' → ' + gives : gives;
       var star = r.starLord ? pNoHash(r.starLord) + ' - ' + r.starAt : '—';
       var sg = (r.starGives && r.starGives.length) ? r.starGives.join(',') : '—';
-      html += '<tr><td class="rlab plbtn" data-pl="' + k + '">' + pSpecLabNat(k) + '</td><td class="entc">' + owns + '</td><td class="entc">' + sits + '</td><td class="entc">' + star + '</td><td class="entc">' + sg + '</td></tr>';
+      html += '<tr><td class="rlab plbtn" data-pl="' + k + '">' + pSpecLabNat(k) + '</td><td class="entc">' + owns + '</td><td class="entc">' + sits + '</td><td class="entc">' + star + '</td><td class="entc">' + sg + '</td>' + (B ? '<td class="entc bdkC">' + bdkCell(B, k) + '</td>' : '') + '</tr>';
     });
-    return '<div class="pBlock"><div class="pTitle">PLANET COMBINATION — NATAL — SPECIAL — ' + mode + '</div><table>' + html + '</table></div>';
+    return '<div class="pBlock"><div class="pTitle">PLANET COMBINATION — NATAL — SPECIAL — ' + mode + '</div>' + (B ? bdkLine(B) : '') + '<table>' + html + '</table></div>';
   }
   function printDashaBlock(only) {
     var d = RESULT.dasha;
@@ -3550,7 +3779,7 @@
     var page = function (inner, last) { return '<div class="pPage">' + inner + (last ? foot : '') + '</div>'; };
     var two = function (l, r) { return '<div class="pTwoCol"><div class="pSide">' + l + '</div><div class="pSide">' + r + '</div></div>'; };
     var m1 = RMODE;                       // 30+ → AP, 30− → BP (openResult में तय)
-    var p1 = page(brand + '<div class="pMetaBox">' + meta + '</div>' + '<div class="ppChartBox pChartSingle">' + chartSvg + parivHtml() + midBandHtml(m1) + '<div class="pCap">' + cap + '</div></div>');
+    var p1 = page(brand + '<div class="pMetaBox">' + meta + '</div>' + '<div class="ppChartBox pChartSingle">' + chartSvg + parivHtml() + bdkHtml(m1) + midBandHtml(m1) + '<div class="pCap">' + cap + '</div></div>');
     var topLab = function (txt) { return '<div class="pComboTop">' + txt + '</div>'; };
     var p2 = page(two(topLab(L('भाव Combination 159', 'BHAVA Combination 159')) + printBhavaBlock(m1, '159'),
                       topLab(L('ग्रह Combination 1579', 'PLANET Combination 1579')) + printPlanetBlock(m1, '1579') + printPlanetBlock311(m1)));
@@ -3671,7 +3900,8 @@
 
       var topY = 150;
       var BOXH = 66, BOXGAP = 18;                              // पेटी की ऊँचाई + चार्ट से अंतर
-      var boxW = Math.round((CH - 18) / 2);                    // दोनों बराबर, चार्ट के किनारों पर
+      var BD = bdkOn() ? bdkCalc(RMODE) : null, BX = BD ? 26 : 0;   // पहले खाने में गोल B की जगह
+      var boxW = Math.round((CH - (BD ? 36 : 18)) / (BD ? 3 : 2));                    // दोनों बराबर, चार्ट के किनारों पर
       var x0 = M + CH + 52, cw = W - x0 - M;
       var RH = 36, F = 19, FT = 22;                            // पंक्ति 30→36, अक्षर 16→19, शीर्षक 20→22
       function entP(e, idx, pmode) {
@@ -3718,7 +3948,7 @@
         for (i = 0; i < lv0.length; i++) { var ev0 = entP(lv0[i], i); if (ev0) bwMax = Math.max(bwMax, ctx.measureText(ev0.t).width); }
       }
       maxB = Math.max(1, maxB);
-      var cellW = Math.min((cw - labW) / maxB, Math.max(84, Math.ceil(bwMax) + 18));
+      var cellW = Math.min((cw - labW - BX) / maxB, Math.max(84, Math.ceil(bwMax) + 18));
       var maxP = 0;
       RESULT.order.forEach(function (k) { var l = ((pc[k] || {}).list1579 || []).length; if (l > maxP) maxP = l; });
       var cols = Math.max(7, maxP);
@@ -3727,7 +3957,7 @@
         ((pc[k0] || {}).list1579 || []).forEach(function (e0, i0) { var ep0 = entP(e0, i0); if (ep0) pwMax = Math.max(pwMax, ctx.measureText(ep0.t).width); });
       });
       var partW = 78;
-      var pW = Math.min(Math.round((cw - labW - partW) / cols), Math.max(72, Math.ceil(pwMax) + 16));
+      var pW = Math.min(Math.round((cw - labW - partW - BX) / cols), Math.max(72, Math.ceil(pwMax) + 16));
 
       // ---- (ग) दाईं तरफ़ की कुल ऊँचाई → चार्ट को बीच में बैठाने के लिए ----
       var rightH = 34 + 12 * RH + 40 + 34 + RESULT.order.length * RH + 12 + (34 + Math.max(1, runLines.length) * 26);
@@ -3735,21 +3965,28 @@
       var leftTop = topY + Math.max(0, Math.round((rightH - leftH) / 2));
 
       // ---- (घ) दोनों पेटियाँ (चार्ट के ऊपर, किनारों से सटी, बराबर) ----
-      function pngBox(x, y, w, bg, bd, titleTxt, valTxt, noteTxt, tcol, vcol) {
+      function pngBox(x, y, w, bg, bd, titleTxt, valTxt, noteTxt, tcol, vcol, noteCol) {
         ctx.fillStyle = bg; ctx.strokeStyle = bd; ctx.lineWidth = 2;
         roundRectC(ctx, x, y, w, BOXH, 8); ctx.fill(); ctx.stroke();
         ctx.textAlign = 'center';
         ctx.fillStyle = tcol; ctx.font = 'bold 15px sans-serif';
         ctx.fillText(titleTxt, x + w / 2, y + 22);
         ctx.fillStyle = vcol; ctx.font = 'bold 18px sans-serif';
-        ctx.fillText(valTxt, x + w / 2, y + 45);
-        if (noteTxt) { ctx.fillStyle = '#8a5a3a'; ctx.font = '600 13px sans-serif'; ctx.fillText(noteTxt, x + w / 2, y + 60); }
+        ctx.fillText(valTxt, x + w / 2, y + 45, w - 14);
+        if (noteTxt) { ctx.fillStyle = noteCol || '#8a5a3a'; ctx.font = '600 13px sans-serif'; ctx.fillText(noteTxt, x + w / 2, y + 60); }
         ctx.textAlign = 'left';
       }
       var mpd = midBandData(RMODE);
       pngBox(M, leftTop, boxW, '#fff7e6', '#d9a95f', L('परिवर्तन', 'Parivartan'), parivText(), '', '#8a5a12', '#7a3d0e');
       pngBox(M + CH - boxW, leftTop, boxW, '#fcd9c4', '#b4643a', L('राहु-केतु मध्य बिंदु', 'Rahu-Ketu Midpoint'),
         (mpd && mpd.codes) ? mpd.codes : '—', (mpd && mpd.more) ? L('एक से अधिक — प्रभाव नहीं', 'More than one — no effect') : '', '#7a4a2c', '#5b2b10');
+
+      function pngB(x, y, full) {                              // x = गोले का बायाँ किनारा, y = बीच
+        ctx.save(); ctx.beginPath(); ctx.arc(x + 9, y, 9, 0, Math.PI * 2);
+        ctx.fillStyle = full ? '#A7E8E0' : '#ffffff'; ctx.fill(); ctx.strokeStyle = '#14A098'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.fillStyle = '#0B5F59'; ctx.font = 'bold 12.5px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('B', x + 9, y + 4.5); ctx.restore();
+      }
+      if (BD) pngBox(M + boxW + 18, leftTop, boxW, '#F0FDFA', '#14A098', L('बाधक', 'Badhaka'), bdkWho(BD) + ' · ' + bdkHouse(BD), bdkMain(BD), '#0B5F59', '#0B5F59', '#0B5F59');
 
       // ---- (च) चार्ट ----
       var cy = leftTop + BOXH + BOXGAP;
@@ -3760,14 +3997,15 @@
 
       // ---- (छ) भाव तालिका ----
       var yy = titleBar('BHAVA COMBINATION — NATAL — 1-5-9 — ' + RMODE, topY + 18) + 18;
-      var bStart = yy, bW = labW + maxB * cellW;
+      var bStart = yy, bW = labW + BX + maxB * cellW;
       for (n = 1; n <= 12; n++) {
         ctx.fillStyle = '#b3261e'; ctx.font = 'bold ' + F + 'px sans-serif';
         ctx.fillText('B' + pad2(n), x0 + 4, yy + 24);
+        if (BD && BD.bhava === n) pngB(x0 + 8 + ctx.measureText('B' + pad2(n)).width, yy + 17, false);
         var list = bc[String(n)].list159 || [];
         for (i = 0; i < maxB; i++) {
           var en = entP(list[i], i);
-          if (en) { ctx.fillStyle = en.c; ctx.font = 'bold ' + F + 'px sans-serif'; ctx.fillText(en.t, x0 + labW + i * cellW + 8, yy + 24); }
+          if (en) { ctx.fillStyle = en.c; ctx.font = 'bold ' + F + 'px sans-serif'; ctx.fillText(en.t, x0 + labW + (i ? BX : 0) + i * cellW + 8, yy + 24); if (!i && BD && BD.hit(list[0])) pngB(x0 + labW + 13 + ctx.measureText(en.t).width, yy + 17, true); }
         }
         ctx.strokeStyle = '#f0e7d2'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(x0, yy + RH - 6); ctx.lineTo(x0 + bW, yy + RH - 6); ctx.stroke();
@@ -3777,7 +4015,7 @@
         var top = bStart - 8, bot = yy - 6;
         ctx.strokeStyle = '#e6d9bd'; ctx.lineWidth = 1;
         for (var c2 = 0; c2 <= maxB; c2++) {
-          var vx = Math.min(x0 + labW + c2 * cellW, x0 + bW);
+          var vx = Math.min(x0 + labW + (c2 ? BX : 0) + c2 * cellW, x0 + bW);
           ctx.beginPath(); ctx.moveTo(vx, top); ctx.lineTo(vx, bot); ctx.stroke();
         }
       })();
@@ -3794,25 +4032,25 @@
         var lst = (pc[k] || {}).list1579 || [];
         for (var j = 0; j < cols; j++) {
           var ep = entP(lst[j], j, RMODE);
-          if (ep) { ctx.fillStyle = ep.c; ctx.font = 'bold ' + F + 'px sans-serif'; ctx.fillText(ep.t, x0 + labW + j * pW + 8, yy + 24); }
+          if (ep) { ctx.fillStyle = ep.c; ctx.font = 'bold ' + F + 'px sans-serif'; ctx.fillText(ep.t, x0 + labW + (j ? BX : 0) + j * pW + 8, yy + 24); if (!j && BD && BD.hit(lst[0], k)) pngB(x0 + labW + 13 + ctx.measureText(ep.t).width, yy + 17, true); }
         }
         var partner = astro[k];
         if (partner) {
           ctx.fillStyle = '#8e24aa'; ctx.font = 'bold ' + F + 'px sans-serif';
-          ctx.fillText((SHORT[partner] || partner), x0 + labW + cols * pW + 16, yy + 24);
+          ctx.fillText((SHORT[partner] || partner), x0 + labW + BX + cols * pW + 16, yy + 24);
         }
         ctx.strokeStyle = '#f0e7d2'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(x0, yy + RH - 6); ctx.lineTo(x0 + labW + cols * pW + partW, yy + RH - 6); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x0, yy + RH - 6); ctx.lineTo(x0 + labW + BX + cols * pW + partW, yy + RH - 6); ctx.stroke();
         yy += RH;
       });
       (function () {
         var top = pStart - 8, bot = yy - 6;
         ctx.strokeStyle = '#e6d9bd'; ctx.lineWidth = 1;
         for (var c3 = 0; c3 <= cols; c3++) {
-          var vx = Math.min(x0 + labW + c3 * pW, x0 + cw);
+          var vx = Math.min(x0 + labW + (c3 ? BX : 0) + c3 * pW, x0 + cw);
           ctx.beginPath(); ctx.moveTo(vx, top); ctx.lineTo(vx, bot); ctx.stroke();
         }
-        var px = x0 + labW + cols * pW;
+        var px = x0 + labW + BX + cols * pW;
         ctx.beginPath(); ctx.moveTo(px, top); ctx.lineTo(px, bot); ctx.stroke();
         var px2 = px + partW;
         ctx.beginPath(); ctx.moveTo(px2, top); ctx.lineTo(px2, bot); ctx.stroke();
@@ -4514,6 +4752,8 @@
     logo: '',
     chartDefault: 'north',
     autoBackupDays: 7,
+    showBadhak: true,
+    drishtiGlow: true,
     lastAutoBackupMs: 0,
     nextRef: null
   };
@@ -4529,11 +4769,31 @@
           if (o.logo) SETTINGS.logo = o.logo;
           if (o.chartDefault) SETTINGS.chartDefault = o.chartDefault;
           if (typeof o.autoBackupDays === 'number') SETTINGS.autoBackupDays = o.autoBackupDays;
+          if (o.showBadhak === false) SETTINGS.showBadhak = false;
+          if (o.drishtiGlow === false) SETTINGS.drishtiGlow = false;
           if (o.lastAutoBackupMs) SETTINGS.lastAutoBackupMs = o.lastAutoBackupMs;
           if (o.nextRef) SETTINGS.nextRef = o.nextRef;
         }
       }
     } catch (e) {}
+  }
+  // बैकअप में "दिखावट" के दोनों चुनाव भी; पूरी सूची बदलने पर लौटते हैं (जोड़ने पर नहीं)
+  function backupJson() {
+    var o = {}; Object.keys(state).forEach(function (k) { o[k] = state[k]; });
+    o.look = { showBadhak: SETTINGS.showBadhak !== false, drishtiGlow: SETTINGS.drishtiGlow !== false };
+    return JSON.stringify(o, null, 2);
+  }
+  function restoreLook(look) {
+    if (!look || typeof look !== 'object') return;
+    SETTINGS.showBadhak = look.showBadhak !== false; SETTINGS.drishtiGlow = look.drishtiGlow !== false;
+    saveAppSettings(); paintLook();
+  }
+  function paintLook() {
+    [['stBdk', SETTINGS.showBadhak], ['stGlow', SETTINGS.drishtiGlow]].forEach(function (p) {
+      var on = p[1] !== false;
+      [].forEach.call($(p[0]).querySelectorAll('.tab'), function (t) { t.classList.toggle('on', (t.dataset.v === '1') === on); });
+    });
+    document.body.classList.toggle('noglow', SETTINGS.drishtiGlow === false);
   }
   function saveAppSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS)); } catch (e) { toast(L('सेटिंग्स सहेजी नहीं जा सकीं', 'Could not save settings')); } }
   function applyDefaultPlace() {
@@ -4597,20 +4857,35 @@
     var q = ($('openQ').value || '').trim().toLowerCase();
     var rows = state.records.slice().sort(function (a, b) { return (a.ref || 0) - (b.ref || 0); });
     if (q) rows = rows.filter(function (r) {
-      var v = [r.ref == null ? '' : String(r.ref), r.name || '', r.group || '', r.mobile || ''].join(' ').toLowerCase();
+      var v = [r.ref == null ? '' : String(r.ref), r.name || '', r.group || '', r.family || '', r.mobile || ''].join(' ').toLowerCase();
       return v.indexOf(q) > -1;
+    });
+    var fams = families(), fb = $('openFam'), fr = famRowsHtml(q, fams);
+    var fh = '<div class="famHead">' + L('👪 परिवार', '👪 Families') + ' <span class="newTag">' + L('नया', 'New') + '</span></div>';
+    fb.innerHTML = fams.length ? (fr ? fh + fr : '') : fh + '<div class="famGuide">' +
+      L('1. कुंडली भरिए या खोलिए।<br>2. “परिवार का नाम” में ＋ नया परिवार दबाकर नाम लिखिए, जैसे “श्यामलाल का परिवार”, और सहेजिए।<br>3. बाकी सदस्यों में भी वही नाम चुनिए।',
+        '1. Fill in or open a kundli.<br>2. At “Family name” press ＋ New family, type a name such as “Shyamlal family”, and save.<br>3. Choose the same name for the other members.') + '</div>';
+    fb.querySelectorAll('[data-fam]').forEach(function (b) {
+      b.addEventListener('click', function () { var f = fams[+b.getAttribute('data-fam')]; closeOpenModal(); openFamily(f.recs, f.recs[0].id); });
     });
     var el = $('openList');
     if (!rows.length) { el.innerHTML = '<div class="empty2">' + L('कोई कुंडली नहीं मिली।', 'No kundli found.') + '</div>'; return; }
     // पारंपरिक शैली का records-तालिका (user request 2026-10-16): Ref No | Group | Name | City | DOB | Mobile
-    var html = '<table class="openTbl"><tr><th>' + L('क्रमांक','Ref No') + '</th><th>' + L('ग्रुप','Group') + '</th><th>' + L('नाम','Name') + '</th><th>' + L('शहर','City') + '</th><th>' + L('जन्म तिथि-समय','Date of Birth') + '</th><th>' + L('मोबाइल','Mobile No.') + '</th><th></th></tr>';
+    var html = '<table class="openTbl"><tr><th>' + L('क्रमांक','Ref No') + '</th><th>' + L('ग्रुप','Group') + '</th><th>' + L('नाम','Name') + '</th><th>' + L('परिवार','Family') + '</th><th>' + L('शहर','City') + '</th><th>' + L('जन्म तिथि-समय','Date of Birth') + '</th><th>' + L('मोबाइल','Mobile No.') + '</th><th></th></tr>';
     rows.forEach(function (r) {
-      html += '<tr data-id="' + r.id + '"><td class="c1">' + (r.ref == null ? '' : r.ref) + '</td><td>' + esc(r.group || '—') + '</td><td>' + esc(r.name || '—') + '</td><td>' + esc(r.place || r.placeEN || '—') + '</td><td>' + esc(r.date || '') + '</td><td>' + esc(r.mobile || '—') + '</td><td class="cA"><button class="miniBtn opn">' + L('खोलें','Open') + '</button><button class="miniBtn del" data-del="' + r.id + '">🗑</button></td></tr>';
+      html += '<tr data-id="' + r.id + '"><td class="c1">' + (r.ref == null ? '' : r.ref) + '</td><td>' + esc(r.group || '—') + '</td><td>' + esc(r.name || '—') + '</td><td>' + esc(r.family || '—') + (r.family && fams.some(function (f) { return f.recs.length > 1 && famKey(f.name) === famKey(r.family); }) ? ' <button type="button" class="miniBtn" data-all="' + r.id + '">' + L('पूरा परिवार खोलें', 'Open whole family') + '</button>' : '') + '</td><td>' + esc(r.place || r.placeEN || '—') + '</td><td>' + esc(r.date || '') + '</td><td>' + esc(r.mobile || '—') + '</td><td class="cA"><button class="miniBtn opn">' + L('खोलें','Open') + '</button><button class="miniBtn del" data-del="' + r.id + '">🗑</button></td></tr>';
     });
     html += '</table>';
     el.innerHTML = html;
     el.querySelectorAll('tr[data-id]').forEach(function (tr) {
-      tr.addEventListener('click', function (ev) { if (ev.target.closest('[data-del]')) return; closeOpenModal(); loadRecord(+tr.getAttribute('data-id')); });
+      tr.addEventListener('click', function (ev) { if (ev.target.closest('[data-del]')) return;
+        var al = ev.target.closest('[data-all]');
+        if (al) {
+          var id0 = +al.getAttribute('data-all'), fam = null;
+          fams.forEach(function (f) { if (f.recs.some(function (x) { return x.id === id0; })) fam = f; });
+          closeOpenModal(); if (fam) openFamily(fam.recs, id0); return;
+        }
+        closeOpenModal(); loadRecord(+tr.getAttribute('data-id')); });
     });
     el.querySelectorAll('[data-del]').forEach(function (b) {
       b.addEventListener('click', function (ev) {
@@ -4658,6 +4933,7 @@
   }
   function applyLang() {
     try { document.dispatchEvent(new Event('bnn:lang')); } catch (e) {}
+    renderFamilies($('fFamily').value);
     var i, els;
     els = document.querySelectorAll('[data-l]');
     for (i = 0; i < els.length; i++) els[i].textContent = T(els[i].getAttribute('data-l'));
@@ -4699,7 +4975,7 @@
   function init() {
     setLangFromStorage();
     fillCountries(); rebuildStates('Maharashtra'); fillTzList(); setTz('Asia/Kolkata', true);
-    loadAppSettings(); loadState(); renderGroups(); renderList();
+    loadAppSettings(); loadState(); renderGroups(); renderFamilies(''); renderList();
     initLinkEntry();   // kl-03: result का “🔗 link”, सूची का “link बनाएँ”, “🔗 link से खोलें”
     $('fRef').value = state.nextRef; setStatus();
     applyDefaultPlace();
@@ -4722,6 +4998,11 @@
     $('groupClose').addEventListener('click', closeGroupModal);
     $('groupModal').addEventListener('mousedown', function (ev) { if (ev.target === this) closeGroupModal(); });
     $('groupName').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); createGroup(); } });
+    $('btnAddFamily').addEventListener('click', openFamilyModal);
+    $('familySave').addEventListener('click', createFamily);
+    $('familyClose').addEventListener('click', closeFamilyModal);
+    $('familyModal').addEventListener('mousedown', function (ev) { if (ev.target === this) closeFamilyModal(); });
+    $('familyName').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); createFamily(); } });
     $('btnFolder').addEventListener('click', openOpenModal);
     $('openQ').addEventListener('input', renderOpenList);
     $('openClose').addEventListener('click', closeOpenModal);
@@ -4865,7 +5146,7 @@
     $('btnDelList').addEventListener('click', deleteKundli);
 
     $('btnBackup').addEventListener('click', function () {
-      download('bnn-kundli-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(state, null, 2));
+      download('bnn-kundli-backup-' + new Date().toISOString().slice(0, 10) + '.json', backupJson());
       toast(L('⬇️ बैकअप फ़ाइल बन गई — सुरक्षित जगह रखें', '⬇️ Backup file created — keep it somewhere safe'));
     });
     $('btnRestore').addEventListener('click', function () { $('fileIn').click(); });
@@ -4876,7 +5157,7 @@
       return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '_' + p2(d.getHours()) + '-' + p2(d.getMinutes()) + '-' + p2(d.getSeconds());
     }
     function safetyBackupNow() {
-      var json = JSON.stringify(state, null, 2);
+      var json = backupJson();
       if (window.desktop && window.desktop.safetyBackup) {
         return window.desktop.safetyBackup(json).then(function (p) { return p; }).catch(function () { return ''; });
       }
@@ -4939,6 +5220,7 @@
               var r = mergeImport(state, o);
               msg = L(r.added + ' नई जुड़ीं · ' + r.dup + ' पहले से थीं', r.added + ' added · ' + r.dup + ' already there');
             } else {
+              restoreLook(o.look); delete o.look;
               state = o;
               if (!state.groups || !state.groups.length) state.groups = ['परिवार', 'मित्र'];
               if (!(state.nextRef >= 1)) state.nextRef = 1 + state.records.reduce(function (m, r) { return Math.max(m, r.ref || 0); }, 0);
@@ -4994,7 +5276,7 @@
         if (!days || !window.desktop || !window.desktop.autoBackup) { paintStAutoBk(); return; }
         var last = Number(SETTINGS.lastAutoBackupMs) || 0;
         if (Date.now() - last < days * 86400000) { paintStAutoBk(); return; }
-        window.desktop.autoBackup(JSON.stringify(state, null, 2)).then(function (res) {
+        window.desktop.autoBackup(backupJson()).then(function (res) {
           if (res && String(res).indexOf('ERR:') === 0) { toast(L('ऑटो बैकअप नहीं हो सका', 'Auto backup failed')); return; }
           SETTINGS.lastAutoBackupMs = Date.now(); saveAppSettings();
           toast(L('✅ ऑटो बैकअप बन गया (Backup फ़ोल्डर)', '✅ Auto backup created (Backup folder)'));
@@ -5003,6 +5285,12 @@
       paintStAutoBk();
     }
     setTimeout(function () { try { maybeAutoBackup(); } catch (e) {} }, 2500);
+    ['stBdk', 'stGlow'].forEach(function (id) { $(id).addEventListener('click', function (ev) {
+      var t = ev.target.closest('.tab'); if (!t) return;
+      SETTINGS[id === 'stBdk' ? 'showBadhak' : 'drishtiGlow'] = t.dataset.v === '1'; saveAppSettings(); paintLook();
+      if (RESULT) { renderChart(); renderBhava(); renderPlanet(); }
+    }); });
+    paintLook();
     function paintStChart() {
       var t = $('stChart'); if (!t) return;
       var tabs = t.querySelectorAll('.tab');
@@ -5076,12 +5364,12 @@
     });
     $('stLogoDel').addEventListener('click', function () { SETTINGS.logo = ''; renderStLogo(); toast(L('लोगो हटा दिया — अब सेव करें', 'Logo removed — now Save')); });
     $('stBackup').addEventListener('click', function () {
-      download('bnn-kundli-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(state, null, 2));
+      download('bnn-kundli-backup-' + new Date().toISOString().slice(0, 10) + '.json', backupJson());
       toast(L('⬇️ बैकअप फ़ाइल बन गई', '⬇️ Backup file created'));
     });
     $('stFolder').addEventListener('click', openDataModal);
     $('dmBackup').addEventListener('click', function () {
-      download('bnn-kundli-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(state, null, 2));
+      download('bnn-kundli-backup-' + new Date().toISOString().slice(0, 10) + '.json', backupJson());
       toast(L('✅ बैकअप फ़ाइल बन गई — सुरक्षित जगह रखें', '✅ Backup file created — keep it somewhere safe'));
     });
     $('dmRestore').addEventListener('click', function () { closeDataModal(); closeSettings(); $('fileIn').click(); });
