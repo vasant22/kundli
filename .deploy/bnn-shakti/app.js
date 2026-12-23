@@ -687,6 +687,7 @@
     showSavedOffset(r); // 1.0.4: “(सहेजे हुए मान)” की पंक्ति
     refreshFormTitle();
     clearErr(); updateHour12(); updateFormOk(); renderList();
+    FORM_SIG = formSig();
     toast(L('कुंडली खोल दी — संदर्भ ', 'Kundli opened — Ref ') + r.ref);
   }
 
@@ -1021,6 +1022,7 @@
     refreshFormTitle();
     $('fRef').value = isNew ? state.nextRef : rec.ref;
     renderList();
+    FORM_SIG = formSig(); renderTabs();
     if (!silent) toast(L('✅ सहेज दिया — संदर्भ क्रमांक ', '✅ Saved — Ref No. ') + rec.ref);
     return rec;
   }
@@ -1043,6 +1045,7 @@
     $('fRef').value = state.nextRef;
     refreshFormTitle();
     clearErr(); updateHour12(); updateFormOk(); renderList();
+    FORM_SIG = formSig();
     toast(L('नई कुंडली — अगला संदर्भ क्रमांक ', 'New kundli — next Ref No. ') + state.nextRef);
   }
 
@@ -1084,7 +1087,8 @@
     uiConfirm(dtag + L(' मिटानी है?', ' — delete?')).then(function (ok) {
       if (!ok) return;
       state.records = state.records.filter(function (x) { return x.id !== currentId; });
-      currentId = null; saveState(); newKundli();
+      var gone = currentId;
+      currentId = null; saveState(); newKundli(); tabForget(gone);
       toast(L('🗑 मिटा दिया', '🗑 Deleted'));
     });
   }
@@ -1242,11 +1246,13 @@
   function pNoHash(k) { return SHORT[k] || k; }
   function setTabs(id, val) { var el = $(id); if (!el) return; var t = el.querySelectorAll('.tab'); for (var i = 0; i < t.length; i++) { t[i].classList.toggle('on', t[i].dataset.t === val); } }
   function showView(which) {
+    if (TAB && !$('viewResult').hidden) TAB.scroll = resScroll();   // tab पर लौटें तो वहीं से
     document.querySelector('.shell').hidden = (which !== 'form');
     $('viewResult').hidden = (which !== 'result');
     try { document.dispatchEvent(new Event('bnn:skel')); } catch (e) {}   // तारीख़-खानों का ढाँचा फिर बैठाओ
     // कुंडली खुलते ही page ऊपर-से (पूरी view) दिखे — user request 2026-10-16
     if (which === 'result') { try { window.scrollTo(0, 0); } catch (e) {} }
+    renderTabs();
   }
   function setModeTabs() {
     $('tabAp').classList.toggle('on', RMODE === 'AP');
@@ -1321,62 +1327,193 @@
     if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? 'right' : 'left';
     return dy < 0 ? 'down' : 'up';
   }
+  // तीर (23-12-2026): दूसरे भाव तक सीधी रेखा; अपने भाव के लिए ग्रह से निकलता छोटा तीर, उसी भाव की ख़ाली जगह में
+  var HOV_PTS = [];                 // बने हुए तीरों के बिंदु (चार्ट-svg के px में) — टिप इनसे बचती है
+  function hovRect(el, sr, padX, insetY) {
+    var r = el.getBoundingClientRect(), iy = r.height * insetY;
+    return { l: r.left - sr.left - padX, r: r.right - sr.left + padX, t: r.top - sr.top + iy, b: r.bottom - sr.top - iy };
+  }
+  function hovDist(a, b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); }
+  function hovRectDist(x, y, R) {
+    var dx = Math.max(R.l - x, 0, x - R.r), dy = Math.max(R.t - y, 0, y - R.b);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  function hovSegDist(x, y, g) {
+    var vx = g[1][0] - g[0][0], vy = g[1][1] - g[0][1], L = vx * vx + vy * vy;
+    var t = L ? Math.max(0, Math.min(1, ((x - g[0][0]) * vx + (y - g[0][1]) * vy) / L)) : 0;
+    vx = x - g[0][0] - vx * t; vy = y - g[0][1] - vy * t;
+    return Math.sqrt(vx * vx + vy * vy);
+  }
+  // भाव के खानों की दिखने वाली रेखाएँ, px में (बीच के नाम-बक्से के पीछे छिपा हिस्सा छोड़कर)
+  function hovCells(svg, sr) {
+    var M = svg.getScreenCTM(), segs = [], out = [];
+    if (!M) return out;
+    [].forEach.call(svg.querySelectorAll('rect,line,polygon'), function (e) {
+      function n(k) { return +e.getAttribute(k) || 0; }
+      var v, i;
+      if (e.tagName === 'line') v = [[n('x1'), n('y1')], [n('x2'), n('y2')]];
+      else if (e.tagName === 'polygon') {
+        v = (e.getAttribute('points') || '').trim().split(/\s+/).map(function (t) { return t.split(',').map(Number); });
+        v.push(v[0]);
+      } else {
+        var x = n('x'), y = n('y'), w = n('width'), h = n('height');
+        v = [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]];
+      }
+      v = v.map(function (p) { return [p[0] * M.a + M.e - sr.left, p[1] * M.d + M.f - sr.top]; });
+      for (i = 0; i < v.length - 1; i++) segs.push([v[i], v[i + 1]]);
+    });
+    var mid = svg.querySelector('rect[rx]');
+    if (!mid) return segs;
+    var B = hovRect(mid, sr, -2, 0), N = 60;
+    segs.forEach(function (g) {
+      var from = null, i, x, y;
+      function at(t) { return [g[0][0] + (g[1][0] - g[0][0]) * t, g[0][1] + (g[1][1] - g[0][1]) * t]; }
+      for (i = 0; i <= N; i++) {
+        x = at((i + 0.5) / N); y = x[1]; x = x[0];
+        var seen = i < N && !(x > B.l && x < B.r && y > B.t + 2 && y < B.b - 2);
+        if (seen && from == null) from = i;
+        if (!seen && from != null) { out.push([at(from / N), at(i / N)]); from = null; }
+      }
+    });
+    return out;
+  }
+  // दूसरे भाव तक सीधा तीर: भाव-अंक के उस किनारे पर, जहाँ नोक किसी और अक्षर पर न पड़े
+  function hovStraight(S, T, others) {
+    var a = [(S.l + S.r) / 2, (S.t + S.b) / 2], b = [(T.l + T.r) / 2, (T.t + T.b) / 2], best = null;
+    function edge(R, c, ux, uy) {
+      var t = Math.min(ux ? ((R.r - R.l) / 2 + 3) / Math.abs(ux) : 1e9, uy ? ((R.b - R.t) / 2 + 3) / Math.abs(uy) : 1e9);
+      return [c[0] + ux * t, c[1] + uy * t];
+    }
+    var d = hovDist(a, b) || 1;
+    [edge(T, b, (a[0] - b[0]) / d, (a[1] - b[1]) / d), [T.r + 4, b[1]], [T.l - 4, b[1]], [b[0], T.t - 3]].forEach(function (e, n) {
+      var D = hovDist(a, e) || 1, ux = (e[0] - a[0]) / D, uy = (e[1] - a[1]) / D, sc = n * 4, i, k, L, x, y;
+      for (i = 1; i <= 60; i++) {
+        L = D * i / 60; x = e[0] - ux * L; y = e[1] - uy * L;
+        for (k = 0; k < others.length; k++) {
+          var R = others[k];
+          if (x > R.l - 2 && x < R.r + 2 && y > R.t - 1 && y < R.b + 1) { sc += L < 18 ? 60 : 1.2 * D / 60; break; }
+        }
+      }
+      if (!best || sc < best.sc) best = { sc: sc, p: edge(S, a, ux, uy), e: e };
+    });
+    return best;
+  }
+  // अपने भाव का छोटा तीर। tight = पास में जगह नहीं: तीर पूरा लंबा रहे, अपने भाव के अक्षरों के ऊपर से जा सकता है,
+  // पर नोक ख़ाली जगह में हो और खाने की रेखा पार न करे
+  function hovOwn(S, texts, cells, longs, z, tight) {
+    var w = S.r - S.l, cy = (S.t + S.b) / 2, st = [], best = null;
+    [0.1, 0.25, 0.35, 0.5, 0.65, 0.75, 0.9].forEach(function (f) {
+      st.push([S.l + w * f, S.b + 2, 90, 8 + Math.abs(f - 0.5) * 6], [S.l + w * f, S.t - 2, -90, tight ? 8 + Math.abs(f - 0.5) * 6 : 26]);
+    });
+    st.push([S.r + 2, cy, 0, 0], [S.r + 2, cy + 3, 25, 1], [S.l - 2, cy, 180, 18]);
+    var want = (tight ? 56 : 36) * z, lens = tight ? [56, 52, 48, 60, 64, 68, 72, 44, 40, 36] : [36, 32, 28, 24, 20, 17];
+    st.forEach(function (s) {
+      for (var d = -75; d <= 75; d += 5) {
+        var an = (s[2] + d) * Math.PI / 180, ux = Math.cos(an), uy = Math.sin(an);
+        var lean = s[2] === 90 ? Math.min(Math.abs(d + 35) * 0.3, Math.abs(d - 35) * 0.3 + 12) : (tight && s[2] === -90) ? Math.abs(d - 30) * 0.3 : Math.abs(d) * 0.05;
+        for (var n = 0; n < lens.length; n++) {
+          var L = lens[n] * z, hit = 0, over = 0, clr = 99, i, k, m;
+          for (i = 0; i <= 18; i++) {
+            var q = L * i / 18, x = s[0] + ux * q, y = s[1] + uy * q, hw = L - q < 12 * z ? z + (L - q) * 0.5 : 1.6, tip = L - q < 16 * z;
+            var mt = 99, mc = 99;
+            for (k = 0; k < texts.length; k++) mt = Math.min(mt, hovRectDist(x, y, texts[k]) - hw);
+            for (k = 0; k < cells.length; k++) mc = Math.min(mc, hovSegDist(x, y, cells[k]) - hw - 1);
+            m = Math.min(mt, mc);
+            if (i > 3 && hovRectDist(x, y, S) < hw) hit += 20;
+            if (mc < 0.8) hit += 10;
+            if (mt < 0.8) { if (tight && !tip) over++; else hit += 10; }
+            if (tight ? tip : q > L * 0.45) clr = Math.min(clr, m);
+            for (k = 0; k < longs.length; k++) if (hovSegDist(x, y, longs[k]) < hw + 3) { hit += 2; break; }
+          }
+          var sc = hit * 50 + over * 1.5 + s[3] + Math.abs(want - L) / z * (tight ? 0.5 : 1.6) - Math.min(clr / z, 14) * 2.4 + lean;
+          if (!best || sc < best.sc) best = { sc: sc, p: [s[0], s[1]], e: [s[0] + ux * L, s[1] + uy * L], hit: hit, len: lens[n] };
+        }
+      }
+    });
+    return best;
+  }
   function hovShow(plEl) {
     var box = $('rChart'); if (!box) return;
     var key = plEl.getAttribute('data-pl');
-    var hs = hovHouses(key); if (!hs.length) return;
+    var sp = RESULT && RESULT.tables && RESULT.tables.special && RESULT.tables.special[RMODE];
+    var row = sp && sp.rows ? sp.rows[key] : null; if (!row) return;
+    var gives = (row.gives || []).map(Number).filter(isFinite);
+    var sits = row.sitsAt != null ? +row.sitsAt : null;
     var svg = box.querySelector('svg'); if (!svg) return;
     var br = box.getBoundingClientRect(), sr = svg.getBoundingClientRect();
-    var col = COLORS[key] || '#334155';
+    var W = sr.width, H = sr.height, col = COLORS[key] || '#334155', z = Math.max(0.5, Math.min(1, W / 770));
     var ov = document.createElementNS(HOV_NS, 'svg');
+    function mkEl(tag, at, parent) {
+      var e = document.createElementNS(HOV_NS, tag);
+      Object.keys(at).forEach(function (n) { e.setAttribute(n, at[n]); });
+      (parent || ov).appendChild(e); return e;
+    }
     ov.setAttribute('class', 'hovln');
-    ov.setAttribute('width', Math.round(sr.width)); ov.setAttribute('height', Math.round(sr.height));
+    ov.setAttribute('width', Math.round(W)); ov.setAttribute('height', Math.round(H));
     ov.style.left = (sr.left - br.left) + 'px'; ov.style.top = (sr.top - br.top) + 'px';
-    var defs = document.createElementNS(HOV_NS, 'defs');
-    var mk = document.createElementNS(HOV_NS, 'marker');
-    mk.setAttribute('id', 'hovArr'); mk.setAttribute('viewBox', '0 0 10 10');
-    mk.setAttribute('refX', '9'); mk.setAttribute('refY', '5');
-    mk.setAttribute('markerWidth', '7'); mk.setAttribute('markerHeight', '7'); mk.setAttribute('orient', 'auto');
-    var mp = document.createElementNS(HOV_NS, 'path');
-    mp.setAttribute('d', 'M0,0 L10,5 L0,10 Z'); mp.setAttribute('fill', col);
-    mk.appendChild(mp); defs.appendChild(mk); ov.appendChild(defs);
-    var sRect = plEl.getBoundingClientRect();
-    var sx = sRect.left - sr.left + sRect.width / 2, sy = sRect.top - sr.top + sRect.height / 2;
-
-    var labels = box.querySelectorAll('[data-bh]'), drawn = 0;
-    for (var i = 0; i < labels.length; i++) {
-      var el = labels[i], h = +el.getAttribute('data-bh');
-      if (hs.indexOf(h) < 0) continue;
-      var tr = el.getBoundingClientRect();
-      if (String(h) === String(plEl.getAttribute('data-house'))) {   // जिस भाव में बैठा है — उस पर रंगीन घेरा
-        var rg = document.createElementNS(HOV_NS, 'rect');
-        rg.setAttribute('x', (tr.left - sr.left - 3).toFixed(1)); rg.setAttribute('y', (tr.top - sr.top - 2).toFixed(1));
-        rg.setAttribute('width', (tr.width + 6).toFixed(1)); rg.setAttribute('height', (tr.height + 4).toFixed(1));
-        rg.setAttribute('rx', '4'); rg.setAttribute('fill', 'none');
-        rg.setAttribute('stroke', col); rg.setAttribute('stroke-width', '1.6');
-        ov.appendChild(rg); el.classList.add('bhhot'); drawn++;
-        continue;
-      }
-      var tx = tr.left - sr.left + tr.width / 2, ty = tr.top - sr.top + tr.height / 2;
-      var dx = tx - sx, dy = ty - sy, len = Math.sqrt(dx * dx + dy * dy) || 1;
-      var ux = dx / len, uy = dy / len;
-      // ग्रह-अक्षरों के बाहर से शुरू, भाव-अंक के बाहर तीर ख़त्म (अक्षर न ढके)
-      var t1 = Math.min(sRect.width / 2 / (Math.abs(ux) || 1e-6), sRect.height / 2 / (Math.abs(uy) || 1e-6)) + 4;
-      var t2 = Math.min(tr.width / 2 / (Math.abs(ux) || 1e-6), tr.height / 2 / (Math.abs(uy) || 1e-6)) + 2;
-      if (t1 + t2 + 6 > len) { t1 = len * 0.35; t2 = len * 0.35; }          // बहुत पास → बीच से
-      var x1 = sx + ux * t1, y1 = sy + uy * t1;
-      var x2 = tx - ux * t2, y2 = ty - uy * t2;
-      var ln = document.createElementNS(HOV_NS, 'line');
-      ln.setAttribute('x1', x1.toFixed(1)); ln.setAttribute('y1', y1.toFixed(1));
-      ln.setAttribute('x2', x2.toFixed(1)); ln.setAttribute('y2', y2.toFixed(1));
-      ln.setAttribute('stroke', col); ln.setAttribute('stroke-width', '1.8');
-      ln.setAttribute('stroke-linecap', 'round');
-      if (len > 34) ln.setAttribute('marker-end', 'url(#hovArr)');
-      ov.appendChild(ln);
-      el.classList.add('bhhot');
+    HOV_PTS = [];
+    // नोक का सिरा ठीक e पर, रेखा त्रिकोण के आधार तक
+    function arrow(p, e, h, own) {
+      var d = hovDist(p, e) || 1, ux = (e[0] - p[0]) / d, uy = (e[1] - p[1]) / d, hl = 13 * z, hw = (own ? 6.4 : 5.5) * z, i;
+      var b = [e[0] - ux * hl, e[1] - uy * hl], f = function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); };
+      var g = mkEl('g', { opacity: own ? '1' : '.78', 'data-to': h, 'data-own': own ? '1' : '0' });
+      mkEl('path', { d: 'M' + f(p) + ' L' + f(b), fill: 'none', stroke: col, 'stroke-width': ((own ? 3.2 : 2.3) * Math.max(0.7, z)).toFixed(1), 'stroke-linecap': 'round' }, g);
+      mkEl('path', { d: 'M' + f(e) + ' L' + f([b[0] - uy * hw, b[1] + ux * hw]) + ' L' + f([b[0] + uy * hw, b[1] - ux * hw]) + ' Z', fill: col }, g);
+      for (i = 0; i <= 40; i++) HOV_PTS.push([p[0] + (e[0] - p[0]) * i / 40, p[1] + (e[1] - p[1]) * i / 40]);
+    }
+    var texts = svg.querySelectorAll('text'), byHouse = {}, items = [], all = [], i;
+    for (i = 0; i < texts.length; i++) {
+      var el = texts[i], bh = el.getAttribute('data-bh');
+      if (bh) byHouse[+bh] = el;
+      if (el === plEl) continue;
+      all.push(hovRect(el, sr, 0, 0.14));
+      if (bh || el.hasAttribute('data-pl') || el.hasAttribute('data-tr')) items.push(all[all.length - 1]);
+    }
+    var S = hovRect(plEl, sr, 0, 0.14), drawn = 0, longs = [], own = null, home = plEl.getAttribute('data-house');
+    gives.forEach(function (h, n) {
+      var t = byHouse[h]; if (!t || gives.indexOf(h) !== n) return;
+      if (t.getAttribute('data-house') === home) { own = h; return; }      // ग्रह इसी खाने में लिखा है
+      var c = hovStraight(S, hovRect(t, sr, 0, 0.14), items);
+      arrow(c.p, c.e, h, false); longs.push([c.p, c.e]);
+      t.classList.add('bhhot'); drawn++;
+    });
+    if (own != null) {
+      var cells = hovCells(svg, sr), o = hovOwn(S, all, cells, longs, z, false);
+      if (o.hit || o.len < 32) { var o2 = hovOwn(S, all, cells, longs, z, true); if (o2.hit <= o.hit || o2.hit < 10) o = o2; }
+      arrow(o.p, o.e, own, true);
+      byHouse[own].classList.add('bhhot'); drawn++;
+    }
+    // बैठा है पर उस भाव का फल नहीं देता → तीर नहीं, सिर्फ़ बैठक बताने वाला टूटी-रेखा का घेरा
+    if (sits != null && gives.indexOf(sits) < 0 && byHouse[sits]) {
+      var q = hovRect(byHouse[sits], sr, 3, -0.08);
+      mkEl('rect', { x: q.l.toFixed(1), y: q.t.toFixed(1), width: (q.r - q.l).toFixed(1), height: (q.b - q.t).toFixed(1), rx: '4', fill: 'none', stroke: col, 'stroke-width': '1.4', 'stroke-dasharray': '4 3', 'data-sit': sits });
       drawn++;
     }
     if (drawn) box.appendChild(ov);
+  }
+  // चार्ट के ग्रह की टिप: तीर, ग्रह और भाव-अंक — किसी को न ढके
+  function hovTipPos(el, tw, th) {
+    var svg = document.querySelector('#rChart svg'); if (!svg) return null;
+    var key = el.getAttribute('data-pl') + '|' + RMODE + '|' + tw;
+    var sr = svg.getBoundingClientRect(), r = el.getBoundingClientRect();
+    var c = hovTipPos.c;
+    if (c && c.el === el && c.key === key && c.x === r.left && c.y === r.top) return c.p;
+    var obs = [], best = null, bs = Infinity;
+    svg.querySelectorAll('[data-pl],[data-bh],[data-tr]').forEach(function (e) { obs.push([e.getBoundingClientRect(), e.hasAttribute('data-tr') ? 60 : 400]); });
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    [12, 26, 44, 70, 100, 140, 190].forEach(function (g) {
+      [-1, -0.5, 0, 0.5, 1].forEach(function (sh) {
+        [[r.right + g, cy - th / 2 + sh * g], [r.left - tw - g, cy - th / 2 + sh * g], [cx - tw / 2 + sh * g, r.top - th - g], [cx - tw / 2 + sh * g, r.bottom + g]].forEach(function (p) {
+          if (p[0] < 8 || p[1] < 8 || p[0] + tw > window.innerWidth - 8 || p[1] + th > window.innerHeight - 8) return;
+          var s = g + Math.abs(sh) * g * 0.5;
+          obs.forEach(function (o) { var b = o[0]; if (p[0] < b.right + 2 && p[0] + tw > b.left - 2 && p[1] < b.bottom && p[1] + th > b.top) s += o[1]; });
+          HOV_PTS.forEach(function (q) { var x = q[0] + sr.left, y = q[1] + sr.top; if (x > p[0] - 5 && x < p[0] + tw + 5 && y > p[1] - 5 && y < p[1] + th + 5) s += 90; });
+          if (s < bs) { bs = s; best = { left: p[0], top: p[1] }; }
+        });
+      });
+    });
+    hovTipPos.c = { el: el, key: key, x: r.left, y: r.top, p: best };
+    return best;
   }
   function hovWire() {
     var box = $('rChart'); if (!box || box.__hv) return; box.__hv = 1;
@@ -1465,7 +1602,9 @@
     if (!t || !t.classList.contains('on')) return;
     var tw = t.offsetWidth, th = t.offsetHeight;
     var left, top, el = document.__plEl;
-    if (el && el.getBoundingClientRect) {
+    var hp = (el && el.closest && el.closest('#rChart') && el.hasAttribute('data-pl')) ? hovTipPos(el, tw, th) : null;
+    if (hp) { left = hp.left; top = hp.top; }
+    else if (el && el.getBoundingClientRect) {
       var r = el.getBoundingClientRect(), side = document.__plSide || 'left';
       if (side === 'right') { left = r.right + 12; top = r.top + r.height / 2 - th / 2; }
       else if (side === 'up') { left = r.left + r.width / 2 - tw / 2; top = r.top - th - 10; }
@@ -1847,6 +1986,7 @@
     return '<svg class="nchart" xmlns="http://www.w3.org/2000/svg" viewBox="-132 -72 804 736" width="804" height="736"><g font-family="sans-serif">' + tg + s + mb + '</g></svg>';
   }
   function renderBhava() {
+    hidePlTip(); hideBhTip();
     var T = curT();
     var bc = T.tables.bhava[RMODE], sp = T.tables.special[RMODE];
     var i, n, html = '';
@@ -1870,7 +2010,7 @@
       for (n = 1; n <= 12; n++) {
         var lb = (T.brsss && T.brsss[n - 1]) || [];
         html += '<tr><td class="rlab" data-lord="' + n + '">B' + pad2(n) + '</td>';
-        for (i = 0; i < maxB; i++) html += '<td class="entc"' + (lb[i] ? ' data-pl="' + lb[i] + '"' : '') + '>' + (lb[i] ? esc(SHORT[lb[i]] || lb[i]) : '') + '</td>';
+        for (i = 0; i < maxB; i++) html += '<td class="entc">' + (lb[i] ? esc(SHORT[lb[i]] || lb[i]) : '') + '</td>';   // इस तालिका में नक्षत्र-टिप नहीं
         html += '</tr>';
       }
       $('rBhava').innerHTML = '<table class="coltbl">' + html + '</table>';
@@ -1886,6 +2026,7 @@
     $('rBhava').innerHTML = '<table class="coltbl">' + html + '</table>';
   }
   function renderPlanet() {
+    hidePlTip(); hideBhTip();
     var T = curT();
     var pc = T.tables.planet[RMODE], sp = T.tables.special[RMODE];
     var astro = (T.astro && T.astro[RMODE]) || {};
@@ -1914,7 +2055,7 @@
       var colsT = Math.max(7, maxT);
       RESULT.order.forEach(function (k) {
         var list = tg[k] || [];
-        html += '<tr><td class="rlab">' + pLabNat(k) + '</td>';
+        html += '<tr><td class="rlab plbtn" data-pl="' + k + '">' + pLabNat(k) + '</td>';
         for (i = 0; i < colsT; i++) {
           var e = list[i];
           html += '<td class="entc tgc"' + (e ? ' data-tg="' + e.side + '|' + e.gap + '"' : '') + '>' + (e ? esc(pCode(e.key)) : '') + '</td>';
@@ -1942,8 +2083,8 @@
     RESULT.order.forEach(function (k) { var ln = (T.prsss[k] || []).length; if (ln > maxP) maxP = ln; });
     RESULT.order.forEach(function (k) {
       var lb = T.prsss[k] || [];
-      html += '<tr><td class="rlab plbtn" data-pl="' + k + '">' + pLab(k) + '</td>';
-      for (i = 0; i < maxP; i++) html += '<td class="entc"' + (lb[i] ? ' data-pl="' + lb[i] + '"' : '') + '>' + (lb[i] ? esc(codeFor(lb[i], RTRANSIT)) : '') + '</td>';
+      html += '<tr><td class="rlab">' + pLab(k) + '</td>';
+      for (i = 0; i < maxP; i++) html += '<td class="entc">' + (lb[i] ? esc(codeFor(lb[i], RTRANSIT)) : '') + '</td>';   // इस तालिका में नक्षत्र-टिप नहीं
       html += '</tr>';
     });
     $('rPlanet').innerHTML = '<table class="coltbl">' + html + '</table>';
@@ -2009,7 +2150,14 @@
   }
   async function openResult(rec, opts) {
     opts = opts || {};
-    if (!opts.fromLink) clearLinkBar();          // सामान्य कुंडली खुली — link की पट्टी हटा दो
+    var demo = !!rec.guideDemo;                  // गाइड की नमूना कुंडली tab नहीं बनती
+    var tab = demo ? null : tabFind(rec);
+    if (tab && tab.key === tabCalcKey(rec)) {    // पहले से खुली है, विवरण वही — उसी tab पर जाओ
+      tab.rec = rec; if (tab === TAB) RESULT_REC = rec;
+      tabGo(tab);
+      return true;
+    }
+    if (!demo && !tabRoom(rec)) return false;
     if (!window.BNNEngine) {
       toast(L('गणना इंजन तैयार हो रहा है…', 'Preparing the calculation engine…'));
       var okE = await ensureEngine(opts.patient ? 0 : 25000, !!opts.patient);
@@ -2018,12 +2166,22 @@
     try {
       toast(L('⏳ गणना हो रही है…', '⏳ Calculating…'));
       var res = await window.BNNEngine.compute(rec);
+      if (!demo) {                               // इंतज़ार के बीच tab खुले/बंद हुए हों — फिर देखो
+        tab = tabFind(rec);
+        if (!tab && !tabRoom(rec)) return false;
+      }
+      tabSnap();
+      if (!opts.fromLink) clearLinkBar();        // सामान्य कुंडली खुली — link की पट्टी हटा दो
+      else { if (TAB) dropLinkHash(); LINK = null; }
+      if (!demo && !tab) { tab = {}; TABS.push(tab); }
+      if (tab) { tab.rec = rec; tab.result = res; tab.key = tabCalcKey(rec); tab.link = null; }
+      TAB = tab;
       RESULT = res; RESULT_REC = rec; window.BNN_LAST = res;
       RTRANSIT = false; // चरण 4.3: नई कुंडली खुलने पर गोचर मोड बंद
       RMODE = (Number(ageFrom(rec.date)) >= 30) ? 'AP' : 'BP';
       RCHART = (SETTINGS.chartDefault === 'south') ? 'south' : 'north'; RBHAVA_TAB = '159'; RPLANET_TAB = '1579'; RDASHA_TAB = 'maha'; RDASHA_MI = null; RDASHA_BI = null;
       setTabs('rBhavaTabs', RBHAVA_TAB); setTabs('rPlanetTabs', RPLANET_TAB); setTabs('rDashaTabs', RDASHA_TAB);
-      setModeTabs(); renderResult(); showView('result');
+      setModeTabs(); renderResult(); showView('result'); setResScroll(null);
       RST = { group: 'sg', birth: 'sun', mode: '1579', result: null };
       setTabsAttr('rStGroups', 'g', RST.group); setTabsAttr('rStBirth', 'p', RST.birth); setTabsAttr('rStMode', 'm', RST.mode);
       syncStModeRow();
@@ -2039,6 +2197,223 @@
       toast(L('गणना नहीं हो सकी — ', 'Calculation failed — ') + e.message);
       return false;
     }
+  }
+
+  // ---------- जन्मपत्री-tabs: कई कुंडलियाँ साथ खुली, सामने एक ----------
+  // • हर tab अपनी पूरी स्थिति रखता है (परिणाम, AP/BP, चुनी तालिकाएँ, गोचर-समय, स्पेशल ट्रांज़िट, scroll)।
+  //   सामने वाले tab की स्थिति ऊपर के चर (RESULT, RMODE …) में रहती है; हटते समय tabSnap() उसे tab में
+  //   रखता है और tabLoad() लौटाता है — दोबारा गणना नहीं होती।
+  // • tabs केवल इसी बार के लिए हैं; software बंद करने पर नहीं बचते। ✕ से सहेजी कुंडली नहीं मिटती।
+  var TAB_MAX = 6, TABS = [], TAB = null;
+  var FORM_SIG = null, GOCHAR_LIVE = { t: null, w: null };
+
+  function tabCalcKey(r) {
+    return JSON.stringify([r.gender || 'पुरुष', r.date, r.time, Number(r.lat), Number(r.lon), Number(r.gmt), Number(r.dst || 0), r.tz || '']);
+  }
+  function tabSaved(t) {
+    if (t.rec.id) for (var i = 0; i < state.records.length; i++) if (state.records[i].id === t.rec.id) return state.records[i];
+    return null;
+  }
+  function tabFind(rec) {
+    var k = tabCalcKey(rec);
+    for (var i = 0; i < TABS.length; i++) {
+      var r = TABS[i].rec;
+      if (r === rec || (rec.id && r.id === rec.id)) return TABS[i];
+      if (!rec.id && !r.id && r.name === rec.name && TABS[i].key === k) return TABS[i];   // वही link दोबारा
+    }
+    return null;
+  }
+  function tabOfResult(res) { for (var i = 0; i < TABS.length; i++) if (TABS[i].result === res) return TABS[i]; return null; }
+  function transitOnFor(res) { if (RESULT === res) return RTRANSIT; var t = tabOfResult(res); return !!(t && t.transit); }
+  function tabRoom(rec) {
+    if (TABS.length < TAB_MAX || tabFind(rec)) return true;
+    toast(L(TAB_MAX + ' कुंडलियाँ खुली हैं — पहले कोई एक बंद करें', TAB_MAX + ' kundlis are open — close one first'));
+    return false;
+  }
+  function tabTitle(t) {
+    var r = tabSaved(t) || t.rec;
+    return String(r.name || '').trim() || (L('संदर्भ ', 'Ref ') + r.ref);
+  }
+
+  // phone और website पर page ख़ुद scroll होता है, software में .result — दोनों याद रखो
+  function resScroll() { return { v: $('viewResult').scrollTop, w: window.pageYOffset || 0 }; }
+  function setResScroll(p) {
+    $('viewResult').scrollTop = p ? p.v : 0;
+    try { window.scrollTo(0, p ? p.w : 0); } catch (e) {}
+  }
+  function flushGocharLive() {
+    var w = GOCHAR_LIVE.w;
+    clearTimeout(GOCHAR_LIVE.t); GOCHAR_LIVE.w = null;
+    if (w) computeTransitAt(w, { keepField: true });
+  }
+  function tabSnap() {
+    if (!TAB) return;
+    flushGocharLive();                           // अभी-अभी लिखा समय इसी कुंडली पर लगे
+    ['gocharTime', 'stStart', 'stEnd'].forEach(function (id) {
+      var m = $(id).__mask; if (m && m.incomplete()) m.commit({ requireFull: true });   // अधूरा मान → पिछला सही
+    });
+    var t = TAB;
+    t.result = RESULT; t.rec = RESULT_REC; t.mode = RMODE; t.chart = RCHART; t.transit = RTRANSIT;
+    t.bhava = RBHAVA_TAB; t.planet = RPLANET_TAB; t.dasha = RDASHA_TAB; t.mi = RDASHA_MI; t.bi = RDASHA_BI;
+    t.rst = RST; t.link = LINK;
+    t.hash = /^#k=/.test(location.hash || '') ? location.hash : '';
+    t.gochar = $('gocharTime').value; t.st0 = $('stStart').value; t.st1 = $('stEnd').value;
+    if (!$('viewResult').hidden) t.scroll = resScroll();
+  }
+  function setGoodField(id, v) {
+    var el = $(id);
+    el.value = v || ''; el.dispatchEvent(new Event('dtsetgood'));
+    if (el.__dtRefresh) el.__dtRefresh();
+  }
+  function tabLoad(t) {
+    TAB = t;
+    RESULT = t.result; RESULT_REC = t.rec; window.BNN_LAST = t.result;
+    RMODE = t.mode; RCHART = t.chart; RTRANSIT = t.transit;
+    RBHAVA_TAB = t.bhava; RPLANET_TAB = t.planet; RDASHA_TAB = t.dasha; RDASHA_MI = t.mi; RDASHA_BI = t.bi;
+    RST = t.rst; LINK = t.link || null;
+    setTabs('rBhavaTabs', RBHAVA_TAB); setTabs('rPlanetTabs', RPLANET_TAB); setTabs('rDashaTabs', RDASHA_TAB);
+    setModeTabs(); renderResult();
+    setTabsAttr('rStGroups', 'g', RST.group); setTabsAttr('rStBirth', 'p', RST.birth); syncStModeRow();
+    setGoodField('gocharTime', t.gochar); setGoodField('stStart', t.st0); setGoodField('stEnd', t.st1);
+    $('rGocharWhen').textContent = RESULT.transitWall ? fmtWall(RESULT.transitWall) : '';
+    paintSt();
+    if (t.hash && LINK && !LINK.savedRef) setLinkHash(t.hash); else dropLinkHash();
+  }
+  function tabGo(t) {
+    if (document.body.classList.contains('printing')) return;
+    var cur = tabSaved(t);
+    if (cur && cur !== t.rec) {                  // form में विवरण बदलकर सहेजे गए हैं
+      if (tabCalcKey(cur) !== t.key) { openResult(cur); return; }
+      t.rec = cur; if (t === TAB) RESULT_REC = cur;
+    }
+    if (t === TAB && !$('viewResult').hidden) return;
+    tabSnap(); tabLoad(t);
+    var pos = t.scroll;
+    showView('result'); setResScroll(pos); syncLinkBar();
+  }
+  function tabClose(t) {
+    var i = TABS.indexOf(t); if (i < 0) return;
+    TABS.splice(i, 1);
+    if (t !== TAB) { renderTabs(); return; }
+    var shown = !$('viewResult').hidden, next = TABS[i] || TABS[i - 1] || null;
+    clearTimeout(GOCHAR_LIVE.t); GOCHAR_LIVE.w = null;
+    TAB = null; LINK = null; dropLinkHash();
+    if (next) {
+      tabLoad(next);
+      if (shown) { var pos = next.scroll; showView('result'); setResScroll(pos); } else renderTabs();
+    } else {
+      RESULT = null; RESULT_REC = null; RST = null; RTRANSIT = false; window.BNN_LAST = null;
+      showView('form');
+    }
+    syncLinkBar();
+  }
+  function tabForget(id) {                       // सहेजी कुंडली मिटी → उसका tab भी बंद
+    for (var i = TABS.length - 1; i >= 0; i--) if (TABS[i].rec.id === id) tabClose(TABS[i]);
+  }
+
+  // form में कुछ लिखा है जो अभी सहेजा नहीं? तो उसे कभी न हटाओ
+  function formSig() {
+    var g = ''; [].forEach.call(document.getElementsByName('gender'), function (x) { if (x.checked) g = x.value; });
+    return ['fName', 'fMobile', 'fGroup', 'fDate', 'fTime', 'fPlace', 'fLat', 'fLon'].map(function (id) { return $(id).value; }).concat(g).join('|');
+  }
+  function formDirty() {
+    if (FORM_SIG !== null) return formSig() !== FORM_SIG;
+    return !!($('fName').value || /\d/.test($('fDate').value + $('fTime').value));
+  }
+  function backToForm() {
+    if (LINK) { backFromLink(); return; }        // kl-02: link वाली कुंडली से पीछे — hash हटे, “फिर खोलें” रहे
+    showView('form');
+    // form में वही कुंडली दिखे जिससे लौटे हैं
+    if (TAB && TAB.rec.id && TAB.rec.id !== currentId && tabSaved(TAB) && !formDirty()) loadRecord(TAB.rec.id);
+  }
+
+  function renderTabs() {
+    var bar = $('tabStrip'); if (!bar) return;
+    bar.hidden = !TABS.length;
+    if (!TABS.length) { bar.innerHTML = ''; closeTabPick(); return; }
+    var shown = !$('viewResult').hidden, x0 = bar.scrollLeft, h = '';
+    TABS.forEach(function (t, i) {
+      var r = tabSaved(t) || t.rec, on = shown && t === TAB, nm = esc(tabTitle(t));
+      h += '<span class="ktab' + (on ? ' on' : '') + '"><button type="button" class="kgo" data-go="' + i + '"' + (on ? ' aria-current="true"' : '') +
+        ' title="' + nm + ' · ' + esc(r.date || '') + ' ' + esc(r.time || '') + '">' + nm + '</button>' +
+        '<button type="button" class="kx" data-x="' + i + '" title="' + L('tab बंद करें (कुंडली सुरक्षित रहेगी)', 'Close tab (the kundli stays saved)') + '" aria-label="' + L('बंद करें: ', 'Close: ') + nm + '">✕</button></span>';
+    });
+    h += '<button type="button" class="kadd" id="tabAdd">' + L('＋ कुंडली खोलें', '＋ Open Kundli') + '</button>';
+    bar.innerHTML = h;
+    bar.scrollLeft = x0;
+    var a = bar.querySelector('.ktab.on');
+    if (a) {                                     // फ़ोन: चुना हुआ tab दिखता रहे
+      var br = bar.getBoundingClientRect(), ar = a.getBoundingClientRect(), pad = $('tabAdd').offsetWidth + 8;
+      if (ar.left < br.left) bar.scrollLeft += ar.left - br.left - 8;
+      else if (ar.right > br.right - pad) bar.scrollLeft += ar.right - br.right + pad;
+    }
+  }
+
+  // ＋ की छोटी सूची: खोजो → दबाओ → कुंडली सीधे नए tab में
+  function closeTabPick() { var w = document.getElementById('tabPick'); if (w) w.remove(); }
+  function openTabPick() {
+    closeTabPick();
+    if (TABS.length >= TAB_MAX) { tabRoom({}); return; }
+    var w = document.createElement('div');
+    w.id = 'tabPick';
+    w.innerHTML = '<div class="tpBox" role="dialog" aria-label="' + L('कुंडली खोलें', 'Open Kundli') + '">' +
+      '<input class="inp" id="tpQ" autocomplete="off" placeholder="' + L('नाम, संदर्भ या मोबाइल…', 'Name, Ref or mobile…') + '">' +
+      '<div id="tpList"></div>' +
+      '<button type="button" class="btn amber" id="tpNew">' + L('नई जन्मपत्री बनाएँ', 'Create a new kundli') + '</button></div>';
+    document.body.appendChild(w);
+    var box = w.firstChild, r = $('tabAdd').getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    box.style.top = (r.bottom + 4) + 'px';
+    box.style.left = Math.max(8, Math.min(r.left, vw - box.offsetWidth - 8)) + 'px';
+    function list() {
+      var q = $('tpQ').value.trim().toLowerCase(), MAXR = 100;
+      var rows = state.records.filter(function (x) {
+        return !q || [x.ref, x.name || '', x.mobile || ''].join(' ').toLowerCase().indexOf(q) > -1;
+      }).sort(function (a, b) { return (b.ref || 0) - (a.ref || 0); });
+      var h = rows.slice(0, MAXR).map(function (x) {
+        return '<button type="button" class="tpRow" data-id="' + x.id + '"><b>' + (x.ref == null ? '' : x.ref) + '</b><span class="tpN">' + esc(x.name || '—') + '</span><span class="tpD">' + esc(x.date || '') + '</span>' +
+          (tabFind(x) ? '<span class="tpO">' + L('खुली है', 'open') + '</span>' : '') + '</button>';
+      }).join('');
+      if (rows.length > MAXR) h += '<div class="tpNote">' + L('और ' + (rows.length - MAXR) + ' हैं — ऊपर नाम लिखकर खोजें', (rows.length - MAXR) + ' more — type a name above to search') + '</div>';
+      $('tpList').innerHTML = h || '<div class="tpNote">' + L('कोई कुंडली नहीं मिली।', 'No kundli found.') + '</div>';
+    }
+    list();
+    $('tpQ').addEventListener('input', list);
+    $('tpQ').addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      var f = $('tpList').querySelector('.tpRow'); if (f) f.click();
+    });
+    w.addEventListener('mousedown', function (ev) { if (ev.target === w) closeTabPick(); });
+    $('tpList').addEventListener('click', function (ev) {
+      var b = ev.target.closest('.tpRow'); if (!b) return;
+      var id = +b.getAttribute('data-id'), rec = null;
+      state.records.forEach(function (x) { if (x.id === id) rec = x; });
+      closeTabPick();
+      if (rec) openResult(rec);
+    });
+    $('tpNew').addEventListener('click', function () {
+      closeTabPick();
+      if (LINK) backFromLink(); else showView('form');
+      if (currentId || !formDirty()) newKundli();   // आधी लिखी नई कुंडली बनी रहे
+      $('fName').focus();
+    });
+    $('tpQ').focus();
+  }
+  function initTabs() {
+    var bar = $('tabStrip'); if (!bar) return;
+    bar.addEventListener('click', function (ev) {
+      var x = ev.target.closest('[data-x]'), g = ev.target.closest('[data-go]');
+      if (x) tabClose(TABS[+x.getAttribute('data-x')]);
+      else if (g) tabGo(TABS[+g.getAttribute('data-go')]);
+      else if (ev.target.closest('#tabAdd')) openTabPick();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && document.getElementById('tabPick')) { ev.stopPropagation(); closeTabPick(); return; }
+      // Ctrl/Cmd + 1…6 — केवल software में (browser में यह उसका अपना shortcut है)
+      if (!(window.desktop && window.desktop.isDesktop) || !(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey) return;
+      var m = /^(?:Digit|Numpad)([1-6])$/.exec(ev.code || ''), t = m && TABS[+m[1] - 1];
+      if (!t || document.querySelector('.modalWrap:not([hidden]),.tmWrap:not([hidden]),.gdWrap:not([hidden]),#cnfModal,#owModal')) return;
+      ev.preventDefault(); closeTabPick(); tabGo(t);
+    }, true);
   }
 
   // ---------- kl-02: विशेष link (#k=1&…) से कुंडली ----------
@@ -2222,6 +2597,20 @@
     LINK = null; LINK_PARSED = null; LINK_BUSY = false;
     dropLinkHash();
   }
+  // केवल संदेश की पट्टी हटे — सामने वाले tab की अपनी link-पहचान बनी रहे
+  function dismissLinkBar() {
+    var keep = TAB ? LINK : null;
+    clearLinkBar();
+    LINK = keep;
+    syncLinkBar();
+  }
+  // tab बदलने पर पट्टी भी उसी कुंडली की
+  function syncLinkBar() {
+    if (LINK_BUSY) return;
+    if (LINK) { showLinkBar($('viewResult').hidden ? 'form' : 'result'); return; }
+    var b = document.getElementById('kLinkBar');
+    if (b && b.parentNode) { b.parentNode.removeChild(b); setTimeout(refreshMaskFields, 0); }
+  }
   function showLinkBar(mode, err) {
     var b = linkBarEl();
     b.innerHTML = '';
@@ -2234,16 +2623,16 @@
     else msg.innerHTML = '🔗 ' + L('link से खुली कुंडली — केवल देखने/अभ्यास के लिए', 'Kundli opened from a link — for viewing/practice only');
     b.appendChild(msg);
     if (mode === 'busy') {
-      linkBtn(b, L('रद्द करें', 'Cancel'), function () { LINK_BUSY = false; clearLinkBar(); });
+      linkBtn(b, L('रद्द करें', 'Cancel'), dismissLinkBar);
     } else if (mode === 'engine-fail' || mode === 'fail') {
       linkBtn(b, L('फिर कोशिश', 'Try again'), function () {
         if (window.__bnnEngineRetry) { try { window.__bnnEngineRetry(); } catch (e) {} }
         else if (window.__bnnEngineStart) { try { window.__bnnEngineStart(); } catch (e) {} }
         openLinkKundli();
       }, true);
-      linkBtn(b, '✕', clearLinkBar).setAttribute('aria-label', L('बंद करें', 'Close'));
+      linkBtn(b, '✕', dismissLinkBar).setAttribute('aria-label', L('बंद करें', 'Close'));
     } else if (mode === 'err') {
-      linkBtn(b, '✕', clearLinkBar).setAttribute('aria-label', L('बंद करें', 'Close'));
+      linkBtn(b, '✕', dismissLinkBar).setAttribute('aria-label', L('बंद करें', 'Close'));
     } else if (mode === 'form') {
       linkBtn(b, L('फिर खोलें', 'Open again'), function () { openLinkAgain(); }, true);
       linkBtn(b, '✕', clearLinkBar).setAttribute('aria-label', L('बंद करें', 'Close'));
@@ -2256,7 +2645,7 @@
       } else {
         linkBtn(b, L('💾 सहेजें', '💾 Save'), saveLinkNow, true);
       }
-      linkBtn(b, '✕', function () { clearLinkBar(); showView('form'); }).setAttribute('aria-label', L('बंद करें', 'Close'));
+      linkBtn(b, '✕', function () { if (TAB) tabClose(TAB); else clearLinkBar(); showView('form'); syncLinkBar(); }).setAttribute('aria-label', L('बंद करें', 'Close'));
     }
   }
   function backFromLink() {
@@ -2274,6 +2663,7 @@
     state.records.push(rec);
     saveState(); renderList();
     LINK.savedId = rec.id; LINK.savedRef = rec.ref;
+    if (TAB) { TAB.rec = rec; RESULT_REC = rec; renderTabs(); }   // tab अब इसी सहेजी कुंडली का है
     dropLinkHash();   // सहेजा → पता साफ़ (refresh पर दूसरी copy न बने)
     try { $('fRef').value = state.nextRef; } catch (e) {}
     toast(L('✅ सहेज दिया — संदर्भ क्रमांक ', '✅ Saved — Ref No. ') + rec.ref);
@@ -2292,6 +2682,7 @@
   }
   async function openLinkAgain() {
     if (!LINK || LINK_BUSY) return;
+    if (TAB) { tabGo(TAB); return; }             // कुंडली tab में ज्यों की त्यों खुली है
     LINK_BUSY = true;
     showLinkBar('busy');
     var ok = await openResult(LINK.rec, { fromLink: true, patient: true });
@@ -2301,20 +2692,22 @@
     showLinkBar('result');
   }
   async function openLinkKundli() {
-    if (LINK_BUSY) return;
+    if (LINK_BUSY) return false;
     var p = LINK_PARSED || parseKundliLink(location.hash);
-    if (!p.ok) { showLinkBar('err', p.err); toast(klinkErrText(p.err)); dropLinkHash(); return; }
+    if (!p.ok) { showLinkBar('err', p.err); toast(klinkErrText(p.err)); dropLinkHash(); return false; }
     LINK_PARSED = p;
     // kl-02 का फ़ैसला (क): पता रहने दो — refresh पर वही कुंडली फिर खुले; ✕/वापस/सहेजने पर हटेगा
+    var rec = recFromLink(p.link);
+    if (!tabRoom(rec)) { LINK_PARSED = null; return false; }
     LINK_BUSY = true;
     showLinkBar('busy');
-    var rec = recFromLink(p.link);
     var ok = await openResult(rec, { fromLink: true, patient: true });
     LINK_BUSY = false;
-    if (!ok) { showLinkBar(window.BNNEngine ? 'fail' : 'engine-fail'); return; }
+    if (!ok) { showLinkBar(window.BNNEngine ? 'fail' : 'engine-fail'); return false; }
     LINK = { rec: rec, gd: p.link.gd, gt: p.link.gt, savedId: 0, savedRef: 0 };
     if (LINK.gd) await applyLinkTransit();
     showLinkBar('result');
+    return true;
   }
   // ---------- kl-03: link बनाना (🔗 link) + link से खोलना ----------
   // • link हमेशा website वाला बनता है — desktop app से बना link भी mybapuji.com पर खुलेगा।
@@ -2534,8 +2927,7 @@
   // चिपकाए link से कुंडली — kl-02 का ही रास्ता (openLinkKundli), इसलिए result/पट्टी/त्रुटि हूबहू
   async function openKundliFromLink(p, rawText) {
     LINK_PARSED = p;
-    await openLinkKundli();
-    if (LINK) setLinkHash(rawText);
+    if (await openLinkKundli()) setLinkHash(rawText);
   }
   // web पर पता (#k=…) — refresh पर वही कुंडली फिर खुले (desktop में नहीं)
   function setLinkHash(text) {
@@ -2707,8 +3099,7 @@
   }
   // 1.0.4 / टास्क 02: टाइम-ज़ोन वाली कुंडली में गोचर "अभी" उस पल के offset से
   // (न्यूयॉर्क में जन्मा, सर्दी में देखा — पहले जन्म का +1 घंटा DST लग जाता था।)
-  function recForNow() {
-    var rec = RESULT_REC;
+  function recForNow(rec) {
     if (!rec || !rec.tz || !window.BNNTz) return rec;
     var T = window.BNNTz, now = Date.now();
     var off = T.offsetAt(now, rec.tz);
@@ -2721,21 +3112,29 @@
     c.gmt = std / 60; c.dst = (off - std) / 60;
     return c;
   }
+  // tabs: इंतज़ार (await) के बीच दूसरी कुंडली सामने आ सकती है — इसलिए उत्तर सदा उसी कुंडली (res) में
+  // लिखा जाता है जिसके लिए पूछा था, और screen तभी बदलती है जब वही सामने हो।
   async function computeTransitAt(when, opts) {
     if (!RESULT || !RESULT_REC) return;
+    var res = RESULT, rec = RESULT_REC, keep = !!(opts && opts.keepField);
+    var job = res.transitJob = {};               // बाद में माँगा समय ही मान्य — पहले वाला देर से आकर उसे न बदले
     try {
-      var t = await window.BNNEngine.transitNow(recForNow(), when);
-      RESULT.transit = t.snapshot; RESULT.transitWall = t.wall;
-      if (!(opts && opts.keepField)) { $('gocharTime').value = fmtWall(t.wall); $('gocharTime').dispatchEvent(new Event('dtsetgood')); } // राउंड 36: लिखते समय न छेड़ें · 64-ख: आख़िरी सही मान
-      $('rGocharWhen').textContent = fmtWall(t.wall);
-      renderChart();
-      if (RTRANSIT) {
+      var t = await window.BNNEngine.transitNow(recForNow(rec), when);
+      if (res.transitJob !== job) return;
+      res.transit = t.snapshot; res.transitWall = t.wall;
+      if (RESULT === res) {
+        if (!keep) { $('gocharTime').value = fmtWall(t.wall); $('gocharTime').dispatchEvent(new Event('dtsetgood')); } // राउंड 36: लिखते समय न छेड़ें · 64-ख: आख़िरी सही मान
+        $('rGocharWhen').textContent = fmtWall(t.wall);
+        renderChart();
+      } else if (!keep) { var bt = tabOfResult(res); if (bt) bt.gochar = fmtWall(t.wall); }
+      if (transitOnFor(res)) {
         // गोचर मोड: वही debounce — तालिकाएँ भी नई गोचर तिथि से बनें
-        var tt = await window.BNNEngine.transitTables(recForNow(), t.wall);
-        RESULT.trTables = tt;
-        renderBhava(); renderPlanet();
+        var tt = await window.BNNEngine.transitTables(recForNow(rec), t.wall);
+        if (res.transitJob !== job) return;
+        res.trTables = tt;
+        if (RESULT === res) { renderBhava(); renderPlanet(); }
       }
-    } catch (e) { console.error(e); toast(L('गोचर नहीं हो सका: ', 'Transit failed: ') + e.message); }
+    } catch (e) { console.error(e); if (RESULT === res) toast(L('गोचर नहीं हो सका: ', 'Transit failed: ') + e.message); }
   }
   async function runSpecial() {
     if (!RESULT || !RESULT_REC || !RST) return;
@@ -2747,16 +3146,27 @@
     if (!birth) { toast(L('जन्म का ग्रह नहीं मिला', 'Birth planet not found')); return; }
     var s = stYMD($('stStart').value), e = stYMD($('stEnd').value);
     if (!s || !e) { toast(L('शुरू और अंत तारीख़ें भरें', 'Fill start and end dates')); return; }
-    $('rStResults').innerHTML = '<div class="note" style="margin:4px 2px">' + L('⏳ गणना हो रही है…', '⏳ Calculating…') + '</div>';
+    var rst = RST, job = rst.job = {};           // इसी कुंडली का, और इसमें भी सबसे नया, उत्तर ही मान्य
+    rst.busy = true; rst.err = '';
+    paintSt();
     try {
       var nat = {}; (RESULT.bnn.planets || []).forEach(function (p) { nat[p.key] = p.longitude; });
       var st = await window.BNNEngine.specialTransit(RESULT_REC, { zSign: birth.rashi, zDeg: birth.degInSign, birthKey: RST.birth, group: RST.group, mode: RST.mode, startYMD: s, endYMD: e, natalLons: nat });
-      RST.result = st;
-      renderStResults();
+      if (rst.job !== job) return;
+      rst.result = st; rst.busy = false;
     } catch (err) {
       console.error(err);
-      $('rStResults').innerHTML = '<div class="note" style="margin:4px 2px">' + L('गणना नहीं हो सकी — ', 'Calculation failed — ') + esc(err.message) + '</div>';
+      if (rst.job !== job) return;
+      rst.err = err.message || String(err); rst.busy = false;
     }
+    if (RST === rst) paintSt();
+  }
+  function paintSt() {
+    if (!RST) return;
+    var note = RST.busy ? L('⏳ गणना हो रही है…', '⏳ Calculating…') : (RST.err ? L('गणना नहीं हो सकी — ', 'Calculation failed — ') + esc(RST.err) : '');
+    if (note) $('rStResults').innerHTML = '<div class="note" style="margin:4px 2px">' + note + '</div>';
+    else if (RST.result) renderStResults();
+    else $('rStResults').innerHTML = '';
   }
   // सुधार-राउंड 13: पारंपरिक तालिका-शैली जैसा — सारे गोचर-ग्रहों की एक ही तालिका, तारीख़-क्रम में
   var ST_CODE = { sun: 'SUN', moon: 'MOO', mars: 'MAR', mercury: 'MER', jupiter: 'JUP', venus: 'VEN', saturn: 'SAT', rahu: 'RAH', ketu: 'KET' };
@@ -3228,12 +3638,14 @@
     if (!RESULT || !RESULT_REC) { toast(L('पहले "कुंडली देखें" से कुंडली खोलें', 'First open a kundli via "View Kundli"')); return; }
     try {
       toast(L('⏳ PNG बन रहा है…', '⏳ Making PNG…'));
+      var res0 = RESULT;
       var isSouthPng = (typeof RCHART !== 'undefined' && RCHART === 'south');
       // ---------- 1.0.4 / टास्क 04: PNG का नया ढाँचा ----------
       //   • चार्ट में गोचर-ग्रह नहीं (जो स्क्रीन पर हैं वही natal), और header में “गोचर” पंक्ति भी नहीं
       //   • चार्ट बड़ा (900px) और दाईं तालिकाओं के सामने लंबवत बीच में
       //   • दोनों पेटियाँ canvas में (चार्ट के ठीक ऊपर, बाएँ-दाएँ, बराबर), 3-11 तालिका PNG में नहीं
       var nImg = await svgToImg(isSouthPng ? southSvgString(null, { noTransit: true }) : northSvgString(null, { noTransit: true }));
+      if (RESULT !== res0) { toast(L('PNG रुकी — बीच में दूसरी कुंडली खुल गई। फिर दबाएँ।', 'PNG stopped — another kundli was opened. Press again.')); return; }
       var W = 2000, M = 40;
       var CH = 900;                                            // चार्ट की चौड़ाई (पहले 730)
       var chH = isSouthPng ? Math.round(CH * 736 / 804) : CH;  // दक्षिणी का अनुपात वही
@@ -4207,7 +4619,7 @@
         uiConfirm(L('क्या वास्तव में आप इस कुंडली को delete करना चाहते हैं?', 'Do you really want to delete this kundli?')).then(function (ok) {
           if (!ok) return;
           state.records = state.records.filter(function (x) { return x.id !== id; }); saveState();
-          renderOpenList();
+          renderOpenList(); tabForget(id);
         });
       });
     });
@@ -4272,8 +4684,9 @@
     if (RESULT) {
       renderResult();
       if (RESULT.transitWall) $('rGocharWhen').textContent = fmtWall(RESULT.transitWall);
-      if (RST && RST.result) renderStResults();
+      paintSt();
     }
+    renderTabs();
     var sheet = $('printSheet'); if (sheet && sheet.parentNode) sheet.parentNode.removeChild(sheet);
   }
   function toggleLang() {
@@ -4551,7 +4964,7 @@
       if (window.BNNHelp && window.BNNHelp.open) window.BNNHelp.open();
     });
 
-    $('btnBack').addEventListener('click', function () { if (LINK) { backFromLink(); return; } showView('form'); });   // kl-02: link वाली कुंडली से पीछे — hash हटे, “फिर खोलें” रहे
+    $('btnBack').addEventListener('click', backToForm);   // kl-02: link वाली कुंडली से पीछे — hash हटे, “फिर खोलें” रहे
     $('rBhavaTabs').addEventListener('click', function (ev) { var t = ev.target.closest('.tab'); if (!t || !RESULT) return; RBHAVA_TAB = t.dataset.t; setTabs('rBhavaTabs', RBHAVA_TAB); renderBhava(); });
     $('rPlanetTabs').addEventListener('click', function (ev) { var t = ev.target.closest('.tab'); if (!t || !RESULT) return; RPLANET_TAB = t.dataset.t; setTabs('rPlanetTabs', RPLANET_TAB); renderPlanet(); });
     $('rDashaTabs').addEventListener('click', function (ev) { var t = ev.target.closest('.tab'); if (!t || !RESULT) return; RDASHA_TAB = t.dataset.t; setTabs('rDashaTabs', RDASHA_TAB); renderDasha(); });
@@ -4621,14 +5034,14 @@
     // आगे बढ़ता रहे — डैश/कोलन अपने-आप लगें (user: cursor last में भाग जाता था)
     $('gocharTime').addEventListener('change', function () { if (!RESULT) return; var w = parseWallInput(this.value); if (w) computeTransitAt(w); else if (this.value.trim()) toast(L('तारीख़-समय ऐसे लिखें: 22-01-1980 20:30:00', 'Write date-time like: 22-01-1980 20:30:00')); });
     // सुधार-राउंड 36: तारीख़/समय का कोई भी हिस्सा बदले → गोचर तुरंत नई जगह पर (cursor जहाँ था वहीं)
-    var gocharLiveT = null;
     function gocharLive() {
       if (!RESULT) return;
       var w = parseWallInput($('gocharTime').value);
       if (!w) return;
       if (!(w.d >= 1 && w.d <= 31 && w.m >= 1 && w.m <= 12 && w.y >= 1000 && w.y <= 9999 && w.h <= 23 && w.mi <= 59 && w.s <= 59)) return;
-      clearTimeout(gocharLiveT);
-      gocharLiveT = setTimeout(function () { computeTransitAt(w, { keepField: true }); }, 180);
+      clearTimeout(GOCHAR_LIVE.t);
+      GOCHAR_LIVE.w = w;
+      GOCHAR_LIVE.t = setTimeout(flushGocharLive, 180);
     }
     $('gocharTime').addEventListener('dtedit', gocharLive);
     $('rStGroups').addEventListener('click', function (ev) { var t = ev.target.closest('.tab'); if (!t || !RESULT) return; RST.group = t.dataset.g; setTabsAttr('rStGroups', 'g', RST.group); syncStModeRow(); runSpecial(); });
@@ -4681,6 +5094,7 @@
       $('dmFolder').hidden = false;
       $('dmFolder').addEventListener('click', function () { window.desktop.openDataFolder(); });
     }
+    initTabs();
     applyLang();
     if (location.hash === '#settings') { openSettings(); }
     if (location.hash === '#sugg') { $('fPlace').value = 'Bo'; renderSugg('Bo'); $('fTime').value = '20:30:00'; if ($('fTime').__dtRefresh) $('fTime').__dtRefresh(); updateHour12(); }
@@ -4735,6 +5149,7 @@
       await openResult(GUIDE_DEMO);
       return !!RESULT && RESULT_REC === GUIDE_DEMO;
     },
+    tabs: function () { return TABS.map(function (t) { return { name: tabTitle(t), active: t === TAB }; }); },
     closeDemo: function () {
       if (GUIDE_DEMO && RESULT_REC === GUIDE_DEMO) {
         RESULT = null; RESULT_REC = null; window.BNN_LAST = null; RTRANSIT = false;
