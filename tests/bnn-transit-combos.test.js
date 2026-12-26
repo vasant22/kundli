@@ -3,9 +3,9 @@
 // गोचर 31-10-2026 07:21:17)।
 // यहाँ दी गई डिग्रियाँ "डिग्री.मिनट" रूप में हैं (जैसे 17.02 = 17°02′)।
 import { describe, expect, it } from 'vitest'
-import { transitLabels, transitPlanetCombinations } from '../src/bnn/transit-combos.js'
+import { transitLabels, transitPlanetCombination, transitPlanetCombinations } from '../src/bnn/transit-combos.js'
 import { bhavaCombinationsTransit } from '../src/bnn/transit-bhava.js'
-import { astronomyPartners } from '../src/bnn/combos.js'
+import { astronomyPartners, planetCombinations, seatPositions } from '../src/bnn/combos.js'
 
 // deg.min → decimal degrees
 const dm = (d) => Math.floor(d) + ((d - Math.floor(d)) * 100) / 60
@@ -220,4 +220,46 @@ describe('राउंड 64 — गोचर = जन्म-समय (31-12-19
     expect(tnames2(list)).toContain('SAT10')
   })
   it.todo('JUP#-15 का SAT10: अपेक्षा में नहीं (Natal में है, 29.77° पीछे) — नियम खुला')
+})
+
+// गोचर शनि/मंगल की पंक्ति में जन्म के उसी ग्रह के दृष्टि-बिंदु भी गिने जाते हैं।
+// जन्म-शनि मकर 10° → SAT3 मीन 10°, SAT10 तुला 10°; जन्म-मंगल मेष 5° → MAR4 कर्क 5°, MAR8 वृश्चिक 5°
+describe('गोचर शनि और मंगल — जन्म के अपने दृष्टि-बिंदु', () => {
+  const born = [P('saturn', 10, 10), P('mars', 1, 5)]
+  const seats = seatPositions(born, 'AP')
+  const labels = (key, sign, deg, retro) =>
+    names(transitPlanetCombination(P(key, sign, deg, retro), seats)).filter((n) => /^(SAT|MAR)\d/.test(n))
+
+  for (const [label, sign] of [['SAT10', 7], ['SAT3', 12]]) {
+    it(`${label}: मार्गी शनि के आगे 30° में हो तो आए`, () => {
+      expect(labels('saturn', sign, 2)).toContain(label)
+      expect(labels('saturn', sign - 1, 11)).toContain(label)
+      expect(labels('saturn', sign - 1, 9)).not.toContain(label)
+    })
+    it(`${label}: 1° तक पार हो तो आए, उससे अधिक पार हो तो नहीं`, () => {
+      expect(labels('saturn', sign, 10.5)).toContain(label)
+      expect(labels('saturn', sign, 11.3)).not.toContain(label)
+    })
+    it(`${label}: वक्री शनि में दिशा उलटी`, () => {
+      expect(labels('saturn', sign, 18, true)).toContain(label)
+      expect(labels('saturn', sign, 2, true)).not.toContain(label)
+    })
+  }
+  it('मंगल: MAR4 और MAR8 पर भी यही नियम', () => {
+    expect(labels('mars', 4, 1)).toContain('MAR4')
+    expect(labels('mars', 4, 7)).not.toContain('MAR4')
+    expect(labels('mars', 8, 1)).toContain('MAR8')
+    expect(labels('mars', 8, 12, true)).toContain('MAR8')
+  })
+  it('क्रम और प्रतिशत वही, जो बाकी प्रविष्टियों के लिए है', () => {
+    const row = transitPlanetCombination(P('saturn', 7, 2), seats)
+    expect(names(row)).toEqual(['mars', 'SAT10'])
+    expect(row[1].distance).toBeCloseTo(8, 6)
+    expect(row[1].percent).toBeCloseTo(96.65 - 3.147 * 8, 1)
+  })
+  it('जन्म-कुंडली में ग्रह की अपनी दृष्टि उसकी पंक्ति में नहीं', () => {
+    const natalRows = planetCombinations(natal, 'AP', { cusps })
+    expect(names(natalRows.saturn.list1579).filter((n) => /^SAT\d/.test(n))).toEqual([])
+    expect(names(natalRows.mars.list1579).filter((n) => /^MAR\d/.test(n))).toEqual([])
+  })
 })

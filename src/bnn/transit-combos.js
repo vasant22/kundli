@@ -8,8 +8,9 @@
 //     परिवर्तन लगा हुआ — वही `seatPositions(natal, mode)`), और वही-नाम वाला ग्रह भी
 //     (गोचर KET की पंक्ति में जन्म का KET)।
 //   • दृष्टि-बिंदु जन्म के मंगल (MAR4/MAR8) और शनि (SAT3/SAT10) के; नियम वही R5 वाला
-//     (बिंदु केंद्र के अपने पहले 30° क्षेत्र में, केंद्र की दिशा से, aspectForwardDeg छूट;
-//     अपना ही बिंदु नहीं — जैसे गोचर शनि की पंक्ति में SAT3/SAT10 नहीं)।
+//     (बिंदु केंद्र के अपने पहले 30° क्षेत्र में, केंद्र की दिशा से, aspectForwardDeg छूट)।
+//     गोचर शनि की पंक्ति में जन्म के शनि के SAT3/SAT10 और गोचर मंगल की पंक्ति में जन्म के
+//     मंगल के MAR4/MAR8 भी गिने जाते हैं — केंद्र गोचर का ग्रह है, बिंदु जन्म के ग्रह का।
 //   • गोचर केंद्र पर परिवर्तन (R6) नहीं लगता और "returned degree" वाला नियम भी नहीं।
 //   • पंक्ति का नाम `JUP-24` / `MER#-71`: गोचर ग्रह का कोड (+ गोचर वक्री पर '#'), फिर
 //     '-' और भाव-बिंदु अंक = `labelSuffix(गोचर डिग्री, जन्म-भाव-संधियाँ).value` — वही
@@ -56,7 +57,6 @@ export function transitPlanetCombination(transitPlanet, natalSeats) {
   // 2) विशेष दृष्टि — बिंदु जन्म के मंगल/शनि के (R5)
   for (const caster of Object.values(natalSeats)) {
     for (const ap of aspectPoints(caster)) {
-      if (ap.from === center.key) continue // अपना ही दृष्टि-बिंदु नहीं
       const d = deltaTo(ap.point)
       let key
       if (d <= 30) key = d

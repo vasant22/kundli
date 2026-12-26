@@ -72,7 +72,7 @@ const bars = (w) => {
 
 describe.skipIf(!hasApp)('kl-03 — link बनाना और link से खोलना', () => {
   it('बनाना: सामान्य कुंडली का link — सब मान, नाम/निजता, g=स्त्री→F', async () => {
-    const { w } = await boot({ terms: { v: 1, at: 'x' } })
+    const { w } = await boot({ terms: { v: 2, at: 'x' } })
     const P = w.BNNKundliLink
     expect(P.base).toBe('https://mybapuji.com/bnn-shakti/')
     const L = P.make(GITA)
@@ -97,7 +97,7 @@ describe.skipIf(!hasApp)('kl-03 — link बनाना और link से ख�
   })
 
   it('dst सदा link में: सहेजा मान → वही (0 भी); न हो तो tz+तारीख़ से (NY 1985 → 1)', async () => {
-    const { w } = await boot({ terms: { v: 1, at: 'x' } })
+    const { w } = await boot({ terms: { v: 2, at: 'x' } })
     const P = w.BNNKundliLink
     expect(param(P.make(GITA), 'dst')).toBe('0')          // 0 भी लिखा जाता है
     const ln = P.make(NY)                                  // record में dst नहीं — tz से निकले
@@ -114,7 +114,7 @@ describe.skipIf(!hasApp)('kl-03 — link बनाना और link से ख�
   })
 
   it('बनाए link से वही record (round-trip) — dst=1 और हिंदी नाम सहित', async () => {
-    const { w } = await boot({ terms: { v: 1, at: 'x' } })
+    const { w } = await boot({ terms: { v: 2, at: 'x' } })
     const P = w.BNNKundliLink
     const a = P.recFromParams(P.parse(P.make(GITA)).link)
     expect(a).toMatchObject({ name: 'गीता', date: '23-04-2000', time: '18:39:00', lat: 18.5204, lon: 73.8567, gmt: 5.5, dst: 0, place: 'Pune' })
@@ -128,7 +128,7 @@ describe.skipIf(!hasApp)('kl-03 — link बनाना और link से ख�
   })
 
   it('नतीजे की पट्टी में “🔗 link”: खिड़की, नाम हटाना, गोचर बंद, copy → clipboard', async () => {
-    const { w, clip } = await boot({ terms: { v: 1, at: 'x' }, records: [GITA] })
+    const { w, clip } = await boot({ terms: { v: 2, at: 'x' }, records: [GITA] })
     const btn = $_(w, 'btnRMakeLink')
     expect(btn).toBeTruthy()
     expect(btn.getAttribute('data-l')).toBe('🔗 link||🔗 link')
@@ -162,7 +162,7 @@ describe.skipIf(!hasApp)('kl-03 — link बनाना और link से ख�
   })
 
   it('सूची की पंक्ति का छोटा मेन्यू: “🔗 link बनाएँ” वही कुंडली देता है', async () => {
-    const { w } = await boot({ terms: { v: 1, at: 'x' }, records: [GITA, NY] })
+    const { w } = await boot({ terms: { v: 2, at: 'x' }, records: [GITA, NY] })
     const rows = w.document.querySelectorAll('#list .li')
     expect(rows.length).toBe(2)
     const li = [...rows].find((r) => /John/.test(r.textContent))
@@ -180,7 +180,7 @@ describe.skipIf(!hasApp)('kl-03 — link बनाना और link से ख�
   })
 
   it('सूची पर लंबा दबाव: मेन्यू खुले और उसी दबाव का click कुंडली न खोले', async () => {
-    const { w } = await boot({ terms: { v: 1, at: 'x' }, records: [GITA] })
+    const { w } = await boot({ terms: { v: 2, at: 'x' }, records: [GITA] })
     const li = w.document.querySelector('#list .li')
     li.dispatchEvent(new w.MouseEvent('pointerdown', { bubbles: true, clientX: 60, clientY: 120 }))
     await tick(620)
@@ -193,7 +193,7 @@ describe.skipIf(!hasApp)('kl-03 — link बनाना और link से ख�
   })
 
   it('“🔗 link से खोलें”: ठीक link →engine को वही record, ग़लत link → साफ़ संदेश', async () => {
-    const { w, calls } = await boot({ terms: { v: 1, at: 'x' } })
+    const { w, calls } = await boot({ terms: { v: 2, at: 'x' } })
     const open = $_(w, 'btnKLinkOpen')
     expect(open).toBeTruthy()
     open.click()
@@ -220,12 +220,12 @@ describe.skipIf(!hasApp)('kl-03 — link बनाना और link से ख�
 
   it('clipboard में link हो तो “link से खोलें” का खाना पहले से भरा; वरना ख़ाली', async () => {
     const ln = 'https://mybapuji.com/bnn-shakti/#k=1&g=F&d=2000-04-23&t=18:39&lat=18.5204&lon=73.8567&tz=5.5'
-    const a = await boot({ terms: { v: 1, at: 'x' }, clipboard: ln })
+    const a = await boot({ terms: { v: 2, at: 'x' }, clipboard: ln })
     $_(a.w, 'btnKLinkOpen').click()
     await tick(60)
     expect($_(a.w, 'openLinkText').value).toBe(ln)
     a.w.close()
-    const b = await boot({ terms: { v: 1, at: 'x' }, clipboard: 'कोई और बात' })
+    const b = await boot({ terms: { v: 2, at: 'x' }, clipboard: 'कोई और बात' })
     $_(b.w, 'btnKLinkOpen').click()
     await tick(60)
     expect($_(b.w, 'openLinkText').value).toBe('')
@@ -234,14 +234,14 @@ describe.skipIf(!hasApp)('kl-03 — link बनाना और link से ख�
 
   it('hash की नीति (क): link खुलने पर पता रहे (refresh पर फिर खुले); ग़लत link पर हटे', async () => {
     const h = '#k=1&n=%E0%A4%97%E0%A5%80%E0%A4%A4%E0%A4%BE&g=F&d=2000-04-23&t=18%3A39&lat=18.5204&lon=73.8567&tz=5.5&dst=0&pl=Pune'
-    const { w } = await boot({ hash: h, terms: { v: 1, at: 'x' } })
+    const { w } = await boot({ hash: h, terms: { v: 2, at: 'x' } })
     expect(w.location.hash).toBe(h)                 // पता रहा — refresh पर यही कुंडली फिर खुलेगी
     // उसी पते से दोबारा खुलने पर सूची में अपने-आप कुछ नहीं जुड़ता
     const before = JSON.parse(w.localStorage.getItem('bnn_kundli_v1') || '{}')
     expect((before.records || []).length).toBe(0)
     expect($_(w, 'list').querySelectorAll('.li').length).toBe(0)
     w.close()
-    const bad = await boot({ hash: '#k=1&d=xx&g=F&t=10:00&lat=1&lon=1&tz=5.5', terms: { v: 1, at: 'x' } })
+    const bad = await boot({ hash: '#k=1&d=xx&g=F&t=10:00&lat=1&lon=1&tz=5.5', terms: { v: 2, at: 'x' } })
     expect(bad.w.location.hash).toBe('')          // ग़लत link बार-बार न खुले
     bad.w.close()
   })
@@ -249,7 +249,7 @@ describe.skipIf(!hasApp)('kl-03 — link बनाना और link से ख�
   it('desktop: copy IPC और “ब्राउज़र में खोलें” — link वही website वाला', async () => {
     const copied = []; const opened = []
     const { w } = await boot({
-      terms: { v: 1, at: 'x' }, records: [NY],
+      terms: { v: 2, at: 'x' }, records: [NY],
       desktop: {
         copyText: (t) => { copied.push(t); return true },
         readClipboard: async () => '',

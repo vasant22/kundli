@@ -47,7 +47,7 @@ const bar = (w) => w.document.getElementById('kLinkBar')
 
 describe.skipIf(!hasApp)('kl-02 — link से कुंडली', () => {
   it('पढ़ना: पूरा link, सब मान सही; हिंदी नाम और किसी भी क्रम के मान', async () => {
-    const { w } = await boot({ terms: { v: 1, at: 'x' } })
+    const { w } = await boot({ terms: { v: 2, at: 'x' } })
     const P = w.BNNKundliLink
     expect(P.version).toBe('1')
     const r = P.parse(link(GITA))
@@ -68,7 +68,7 @@ describe.skipIf(!hasApp)('kl-02 — link से कुंडली', () => {
   })
 
   it('गोचर (gd/gt) और DST पढ़ना', async () => {
-    const { w } = await boot({ terms: { v: 1, at: 'x' } })
+    const { w } = await boot({ terms: { v: 2, at: 'x' } })
     const r = w.BNNKundliLink.parse(link(Object.assign({}, GITA, { gd: '2026-11-25', gt: '12:00' })))
     expect(r.ok).toBe(true)
     expect(r.link.gd).toBe('2026-11-25'); expect(r.link.gt).toBe('12:00')
@@ -79,7 +79,7 @@ describe.skipIf(!hasApp)('kl-02 — link से कुंडली', () => {
   })
 
   it('ग़लत/अधूरा link: साफ़ हिंदी संदेश और सही कारण', async () => {
-    const { w } = await boot({ terms: { v: 1, at: 'x' } })
+    const { w } = await boot({ terms: { v: 2, at: 'x' } })
     const P = w.BNNKundliLink
     const code = (o) => { const r = P.parse(typeof o === 'string' ? o : link(o)); return r.ok ? 'ok' : r.err.code }
     expect(code('https://mybapuji.com/bnn-shakti/')).toBe('no-k')
@@ -102,7 +102,7 @@ describe.skipIf(!hasApp)('kl-02 — link से कुंडली', () => {
   })
 
   it('link खुलते ही: engine तुरंत शुरू, बिना कुछ भरे कुंडली बनी (record हूबहू)', async () => {
-    const { w, calls } = await boot({ hash: '#' + new URLSearchParams(Object.assign({ k: '1' }, GITA)).toString(), terms: { v: 1, at: 'x' } })
+    const { w, calls } = await boot({ hash: '#' + new URLSearchParams(Object.assign({ k: '1' }, GITA)).toString(), terms: { v: 2, at: 'x' } })
     expect(w.__bnnStartCalls).toBe(1)        // load का इंतज़ार नहीं
     expect(calls.length).toBe(1)
     expect(calls[0]).toMatchObject({
@@ -120,7 +120,7 @@ describe.skipIf(!hasApp)('kl-02 — link से कुंडली', () => {
     expect($(w, 'termsModal').hidden).toBe(false)
     expect(calls.length).toBe(0)             // शर्तों से पहले कुछ नहीं
     expect(bar(w)).toBeTruthy()
-    const chk = $(w, 'tmChk'); chk.checked = true; chk.dispatchEvent(new w.Event('change'))
+
     $(w, 'tmGo').click()
     await tick(60)
     expect(calls.length).toBe(1)
@@ -129,7 +129,7 @@ describe.skipIf(!hasApp)('kl-02 — link से कुंडली', () => {
   })
 
   it('ग़लत link पर ऐप सामान्य चले, crash नहीं, और कुछ गिना न जाए', async () => {
-    const { w, calls } = await boot({ hash: '#k=1&d=xx&g=F&t=10:00&lat=1&lon=1&tz=5.5', terms: { v: 1, at: 'x' } })
+    const { w, calls } = await boot({ hash: '#k=1&d=xx&g=F&t=10:00&lat=1&lon=1&tz=5.5', terms: { v: 2, at: 'x' } })
     expect(calls.length).toBe(0)
     expect(bar(w)).toBeTruthy()
     expect(bar(w).textContent).toMatch(/link/)
@@ -145,7 +145,7 @@ describe.skipIf(!hasApp)('kl-02 — link से कुंडली', () => {
       country: 'भारत', countryEN: 'India', state: 'मध्य प्रदेश', stateEN: 'Madhya Pradesh', place: 'बेतूल', placeEN: 'Betul',
       lat: 21.9006, lon: 77.9023, gmt: 5.5, gmtText: '+05:30', dst: 0
     }
-    const { w } = await boot({ terms: { v: 1, at: 'x' }, records: [rec] })
+    const { w } = await boot({ terms: { v: 2, at: 'x' }, records: [rec] })
     const skel = w.document.querySelector('.mskel')
     $(w, 'list').querySelector('.li').dispatchEvent(new w.MouseEvent('click', { bubbles: true }))
     await tick(40)
@@ -162,7 +162,7 @@ describe.skipIf(!hasApp)('kl-02 — link से कुंडली', () => {
   })
 
   it('desktop जैसा वातावरण: hash न हो तो कुछ नहीं; साझा API मौजूद', async () => {
-    const { w, calls } = await boot({ terms: { v: 1, at: 'x' } })
+    const { w, calls } = await boot({ terms: { v: 2, at: 'x' } })
     expect(calls.length).toBe(0)
     expect(bar(w)).toBeNull()
     expect(typeof w.BNNKundliLink.parse).toBe('function')
@@ -172,7 +172,7 @@ describe.skipIf(!hasApp)('kl-02 — link से कुंडली', () => {
   })
 
   it('desktop app में link वाला कोड चुप रहता है (कुछ अपने-आप नहीं खुलता)', async () => {
-    const { w, calls } = await boot({ desktop: true, hash: '#' + new URLSearchParams(Object.assign({ k: '1' }, GITA)).toString(), terms: { v: 1, at: 'x' } })
+    const { w, calls } = await boot({ desktop: true, hash: '#' + new URLSearchParams(Object.assign({ k: '1' }, GITA)).toString(), terms: { v: 2, at: 'x' } })
     expect(w.__bnnStartCalls).toBe(0)
     expect(calls.length).toBe(0)
     expect(bar(w)).toBeNull()
