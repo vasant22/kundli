@@ -1,62 +1,46 @@
 // BNN Shakti — उपयोग की शर्तें: पहली बार खुलने पर स्वीकृति (संस्करण 1.0.6, Claude, 18-11-2026)
 // -----------------------------------------------------------------------------
-// • पहली बार (और शर्तों का संस्करण बदलने पर एक बार) खिड़की आती है; टिक किए बिना आगे नहीं।
+// • पहली बार (और शर्तों का संस्करण बदलने पर एक बार) खिड़की आती है; “ठीक है, शुरू करें” दबाने पर आगे।
 // • स्वीकृति इसी computer/browser में दर्ज (localStorage: शर्तों का संस्करण + तारीख़) — कहीं भेजी नहीं जाती।
 // • पूरी शर्तें: https://mybapuji.com/bnn-shakti-terms/ (desktop में बाहरी browser में खुलती हैं)।
 // • शर्तें बदलें तो यहाँ TERMS_VERSION बढ़ाइए और page पर भी वही संस्करण लिखिए।
 (function () {
   'use strict'
 
-  var TERMS_VERSION = 1
+  var TERMS_VERSION = 2
   var KEY = 'bnn_terms_v1'
   var URL_ = 'https://mybapuji.com/bnn-shakti-terms/'
 
   var TXT = {
-    hi: {
-      title: '📜 उपयोग की शर्तें — कृपया पढ़कर स्वीकार करें',
-      intro: 'BNN Shakti का उपयोग शुरू करने से पहले ये मुख्य बातें पढ़ लीजिए:',
-      pts: [
-        'BNN Shakti पूरी तरह <b>निःशुल्क</b> है — कोई login नहीं, कोई विज्ञापन नहीं। इसके लिए कोई पैसे माँगे तो वह हमारी ओर से नहीं है।',
-        'कुंडली, तालिकाएँ, दशा, गोचर और फल केवल <b>अध्ययन और मार्गदर्शन</b> के लिए हैं — किसी परिणाम की <b>गारंटी नहीं</b>।',
-        'यह <b>डॉक्टर, वैद्य, वकील या वित्तीय सलाहकार की जगह नहीं</b> है। स्वास्थ्य, क़ानूनी, पैसे या विवाह-नौकरी जैसे फ़ैसले केवल इसके भरोसे न लें।',
-        'कोई भी ज्योतिषीय उपाय <b>इलाज नहीं</b> है — उपाय के कारण दवा या डॉक्टर की सलाह कभी न छोड़ें।',
-        'Software <b>“जैसा है”</b> दिया गया है; गणना की किसी त्रुटि या उपयोग से हुई हानि की ज़िम्मेदारी बनाने वाले की नहीं। सही जन्म-विवरण भरें और ज़रूरी परिणाम स्वयं जाँचें।',
-        'आपकी कुंडलियाँ <b>आपके ही computer में</b> रहती हैं, कहीं नहीं भेजी जातीं। बैकअप रखना आपकी ज़िम्मेदारी है; दूसरों का जन्म-विवरण उनकी अनुमति से ही रखें।',
-        'Software को <b>बेचना, किराए पर देना, या नाम/brand बदलकर बाँटना मना</b> है।',
-        '18 वर्ष से कम आयु के उपयोगकर्ता अभिभावक की देखरेख में उपयोग करें।',
-        'भारतीय क़ानून लागू (न्यायक्षेत्र: महाराष्ट्र, भारत) · गणना: Swiss Ephemeris (AGPL) · शहर: GeoNames (CC BY 4.0) · संपर्क: info@mybapuji.com'
+    "hi": {
+      "title": "🙏 शुरू करने से पहले कुछ बातें",
+      "agree": "आगे बढ़ने का अर्थ है कि आप इन <a href=\"https://mybapuji.com/bnn-shakti-terms/\" id=\"tmFull\">उपयोग की शर्तों</a> से सहमत हैं।",
+      "go": "ठीक है, शुरू करें",
+      "lang": "English",
+      "intro": "BNN Shakti में आपका स्वागत है। इन पाँच बातों का ध्यान रखिए:",
+      "pts": [
+        "BNN Shakti <b>निःशुल्क</b> है और इसमें login की ज़रूरत नहीं है।",
+        "कुंडली, दशा, गोचर और फल <b>अध्ययन और मार्गदर्शन</b> के लिए हैं। बड़े फ़ैसलों में अपने विवेक और जानकारों की सलाह भी लीजिए, और ज़रूरी परिणाम एक बार स्वयं जाँच लीजिए।",
+        "ज्योतिषीय उपाय इलाज की जगह नहीं लेते, इसलिए चल रही दवा या इलाज न रोकें।",
+        "आपकी कुंडलियाँ <b>आपके ही computer</b> में रहती हैं, हमारे पास नहीं आतीं। समय-समय पर बैकअप लेते रहिए।",
+        "इसे दूसरों को ज़रूर बताइए। बस इतना निवेदन है कि इसे बेचें नहीं और नाम बदलकर न बाँटें।"
       ],
-      full: 'पूरी शर्तें पढ़ें (mybapuji.com)',
-      ver: 'शर्तों का संस्करण ',
-      check: 'मैंने उपयोग की शर्तें पढ़ लीं और उन्हें स्वीकार करता / करती हूँ।',
-      go: 'स्वीकार करें और आगे बढ़ें',
-      no: 'स्वीकार नहीं — बंद करें',
-      noWeb: 'शर्तें स्वीकार किए बिना software का उपयोग नहीं किया जा सकता।',
-      lang: 'English',
-      done: 'धन्यवाद — शर्तें स्वीकार की गईं।'
+      "done": "धन्यवाद, शुभ आरंभ।"
     },
-    en: {
-      title: '📜 Terms of Use — please read and accept',
-      intro: 'Before you start using BNN Shakti, please read these key points:',
-      pts: [
-        'BNN Shakti is completely <b>free</b> — no login, no ads. Anyone asking money for it is not acting for us.',
-        'Charts, tables, dashas, transits and readings are for <b>study and guidance only</b> — <b>no outcome is guaranteed</b>.',
-        'It is <b>not a substitute for a doctor, Ayurvedic physician, lawyer or financial adviser</b>. Do not make health, legal, money, marriage or career decisions on it alone.',
-        'No astrological remedy is a <b>medical treatment</b> — never stop medicine or medical advice because of a remedy.',
-        'The software is provided <b>“as is”</b>; its makers are not liable for calculation errors or losses from its use. Enter correct birth details and verify important results yourself.',
-        'Your kundlis stay <b>on your own computer</b> and are never sent anywhere. Keeping backups is your responsibility; store other people’s birth details only with their consent.',
-        '<b>Selling, renting, or re-branding</b> the software is not allowed.',
-        'Users under 18 should use it under a guardian’s supervision.',
-        'Governed by Indian law (jurisdiction: Maharashtra, India) · Calculation: Swiss Ephemeris (AGPL) · Cities: GeoNames (CC BY 4.0) · Contact: info@mybapuji.com'
+    "en": {
+      "title": "🙏 A few things before you start",
+      "agree": "By continuing you agree to the <a href=\"https://mybapuji.com/bnn-shakti-terms/\" id=\"tmFull\">terms of use</a>.",
+      "go": "OK, let’s start",
+      "lang": "हिंदी",
+      "intro": "Welcome to BNN Shakti. Please keep these five things in mind:",
+      "pts": [
+        "BNN Shakti is <b>free</b> and needs no login.",
+        "Charts, dashas, transits and readings are for <b>study and guidance</b>. For big decisions, please also use your own judgement and qualified advice, and check important results yourself.",
+        "Astrological remedies do not replace treatment, so please do not stop any medicine or treatment.",
+        "Your kundlis stay <b>on your own computer</b>; they do not come to us. Please take a backup from time to time.",
+        "Do share it with others. We only request that you do not sell it or pass it on under another name."
       ],
-      full: 'Read the full terms (mybapuji.com)',
-      ver: 'Terms version ',
-      check: 'I have read the Terms of Use and I accept them.',
-      go: 'Accept and continue',
-      no: 'Do not accept — close',
-      noWeb: 'The software cannot be used without accepting the terms.',
-      lang: 'हिंदी',
-      done: 'Thank you — terms accepted.'
+      "done": "Thank you, and welcome."
     }
   }
 
@@ -69,7 +53,6 @@
     try { var j = JSON.parse(localStorage.getItem(KEY) || 'null'); return (j && typeof j === 'object') ? j : null } catch (e) { return null }
   }
   function accepted() { var s = stored(); return !!(s && Number(s.v) >= TERMS_VERSION) }
-  function isDesktop() { return !!(window.desktop && window.desktop.isDesktop) }
 
   var wrap = null
 
@@ -82,23 +65,15 @@
   function render() {
     if (!wrap) return
     var t = T(), h = ''
-    h += '<div class="tmBox" role="document"><div class="tmHead"><b id="tmTitle">' + t.title + '</b><span class="sp"></span>' +
+    h += '<div class="tmBox" style="max-width:600px" role="document"><div class="tmHead"><b id="tmTitle">' + t.title + '</b><span class="sp"></span>' +
       '<button type="button" class="btn small" id="tmLang">' + t.lang + '</button></div>'
     h += '<div class="tmBody"><p>' + t.intro + '</p><ol>'
     for (var i = 0; i < t.pts.length; i++) h += '<li>' + t.pts[i] + '</li>'
-    h += '</ol><p class="tmFull"><a href="' + URL_ + '" id="tmFull">📄 ' + t.full + '</a> · <span class="tmVer">' + t.ver + TERMS_VERSION + '</span></p></div>'
-    h += '<div class="tmFoot"><label class="tmChk"><input type="checkbox" id="tmChk"> <span>' + t.check + '</span></label>' +
-      '<div class="tmBtns"><button type="button" class="btn" id="tmNo">' + t.no + '</button>' +
-      '<button type="button" class="btn amber" id="tmGo" disabled>' + t.go + '</button></div>' +
-      '<div class="tmMsg" id="tmMsg" hidden>' + t.noWeb + '</div></div></div>'
-    var wasChecked = false
-    var old = document.getElementById('tmChk'); if (old) wasChecked = old.checked
+    h += '</ol></div>'
+    h += '<div class="tmFoot"><p class="tmFull" style="margin:0">' + t.agree + '</p>' +
+      '<div class="tmBtns"><button type="button" class="btn amber" id="tmGo">' + t.go + '</button></div></div></div>'
     wrap.innerHTML = h
-    var chk = document.getElementById('tmChk'), go = document.getElementById('tmGo')
-    chk.checked = wasChecked; go.disabled = !wasChecked
-    chk.addEventListener('change', function () { go.disabled = !chk.checked })
-    go.addEventListener('click', accept)
-    document.getElementById('tmNo').addEventListener('click', decline)
+    document.getElementById('tmGo').addEventListener('click', accept)
     document.getElementById('tmFull').addEventListener('click', openFull)
     document.getElementById('tmLang').addEventListener('click', function () {
       var b = document.getElementById('btnLang')
@@ -134,22 +109,15 @@
     render()
     wrap.hidden = false
     document.body.classList.add('termsOpen')
-    try { document.getElementById('tmChk').focus() } catch (e) {}
+    try { document.getElementById('tmGo').focus() } catch (e) {}
   }
 
   function accept() {
-    var chk = document.getElementById('tmChk')
-    if (!chk || !chk.checked) return
     try { localStorage.setItem(KEY, JSON.stringify({ v: TERMS_VERSION, at: new Date().toISOString() })) } catch (e) {}
     try { document.dispatchEvent(new Event('bnn:terms-accepted')); } catch (e) {}   // kl-02: link वाली कुंडली अब खुले
     if (wrap) wrap.hidden = true
     document.body.classList.remove('termsOpen')
     try { var t = document.getElementById('toast'); if (t) { t.textContent = T().done; t.hidden = false; setTimeout(function () { t.hidden = true }, 2500) } } catch (e) {}
-  }
-
-  function decline() {
-    if (isDesktop()) { try { window.close() } catch (e) {} }
-    var m = document.getElementById('tmMsg'); if (m) m.hidden = false
   }
 
   function init() {

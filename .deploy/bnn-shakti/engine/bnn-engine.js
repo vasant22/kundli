@@ -6642,7 +6642,6 @@
 			});
 		}
 		for (const caster of Object.values(natalSeats)) for (const ap of aspectPoints(caster)) {
-			if (ap.from === center.key) continue;
 			const d = deltaTo(ap.point);
 			let key;
 			if (d <= 30) key = d;
