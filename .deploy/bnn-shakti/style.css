@@ -751,8 +751,6 @@ body.printing #termsModal{display:none!important}
 .sbSite{display:flex;align-items:center;gap:9px;text-decoration:none;line-height:1.15}
 .sbSite img{width:32px;height:32px;border-radius:7px}
 .sbSite b{display:block;font-size:17px;color:#8f1d14}.sbSite i{display:block;font-style:normal;font-size:11.5px;font-weight:600;color:#5c4a24}
-.siteMark{display:flex;align-items:center;gap:6px;font-size:13px;color:#8f1d14;padding:6px 0 0}
-.siteMark img{width:20px;height:20px;border-radius:4px}.smChart{justify-content:center;font-size:15px}.smChart img{width:26px;height:26px}
 @media(max-width:700px){.sbar{grid-template-columns:1fr;justify-items:center;gap:4px;text-align:center}.sbar>span:last-child{display:none}}
 #printSheet .pLast{display:flex;align-items:center;justify-content:center;gap:11px;margin-top:8px;text-align:left;line-height:1.2}
 #printSheet .pLast img{width:48px;height:48px;border-radius:9px}
