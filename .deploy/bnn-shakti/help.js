@@ -14,12 +14,16 @@
   // राउंड 67 / टास्क 12: संस्करण सहायता में साफ़ दिखे — वही एक स्रोत (version.js)
   var VER = (window.BNNSemver && window.BNNSemver.appVersion) ? window.BNNSemver.appVersion : ''
 
+  // पूरी सचित्र मार्गदर्शिका अलग file में है (margdarshika.js) — खोलने पर ही उतरती है
+  var MARG_V = '29c378af'
+
   var T = [
     {
       id: 'is-sanskar',
       title: 'इस संस्करण में नया' + (VER ? ' (' + VER + ')' : ''),
       lines: [
-        (VER ? 'संस्करण ' + VER + ' — ' : '') + 'गोचर में शनि की पंक्ति में जन्म के शनि के SAT3 और SAT10 भी आते हैं; मंगल की पंक्ति में जन्म के मंगल के MAR4 और MAR8 भी।',
+        (VER ? 'संस्करण ' + VER + ' — ' : '') + 'पूरी सचित्र मार्गदर्शिका और पहली बार का छोटा पाठ (“📖 software चलाना सीखें”)। प्रिंट, PDF और ऑल चार्ट में logo, website का नाम, स्लोगन और आपका अपना लोगो। Windows Setup में उतरा हुआ update अगली बार खोलने पर अपने-आप लगता है। समय में सेकंड न लिखने पर अब लाल संदेश नहीं आता। गणना वही।',
+        '1.0.15 में: गोचर में शनि की पंक्ति में जन्म के शनि के SAT3 और SAT10 भी आते हैं; मंगल की पंक्ति में जन्म के मंगल के MAR4 और MAR8 भी।',
         '1.0.14 में: परिवार: एक नाम दबाते ही सब सदस्यों की कुंडलियाँ साथ खुलती हैं। बाधक: चार्ट के ऊपर पेटी, गोल B का चिह्न और SPECIAL में नया खाना; सेटिंग्स में “दिखावट”। गणना वही।',
         '1.0.13 में: कई कुंडलियाँ साथ: 6 तक tabs में खुली रहती हैं, नाम दबाते ही वही कुंडली सामने। ग्रह पर माउस ले जाने पर हर फल-भाव तक सीधा तीर; अपने भाव का फल हो तो ग्रह से ही एक छोटा तीर। PRSSS और BRSSS में नक्षत्र वाला छोटा बक्सा नहीं खुलता। गणना वही।',
         '1.0.9 में: भाव-तालिका (BHAVA COMBINATION): संधि की सीमा फिर पहले जैसी — भाव के अंतिम लगभग 6% (भाव की लंबाई के अनुसार 1°25′ से 2°) में बैठा ग्रह अगले भाव का गिना जाता है। 1.0.8 में यह सीमा 1° की गई थी; वह बदलाव वापस लिया गया। SPECIAL, PLANET, चार्ट, दशा — सब पहले जैसे।',
@@ -27,7 +31,7 @@
         'साथ में: फ़ोन पर बड़े बटन, तालिकाओं का पहला खाना चिपका रहता है, चार्ट पर दबाकर बड़ा चार्ट; सहेजी कुंडली खोलने पर जन्म-तारीख़/समय के खाने पर धुंधला ढाँचा चढ़ने की ग़लती ठीक। गणना वही।',
         '1.0.6 में: उपयोग की शर्तें: पहली बार खुलने पर (और शर्तें बदलने पर एक बार) शर्तें पढ़कर स्वीकार करने की खिड़की आती है। पूरी शर्तें: mybapuji.com/bnn-shakti-terms/ — स्वीकृति इसी computer में दर्ज रहती है, कहीं भेजी नहीं जाती।',
         '1.0.5 में: नया “🧭 बटन गाइड” (इसी सहायता का दूसरा विषय): दो बटन से गाइड स्क्रीन पर चलती है — बाक़ी screen धुँधली, एक-एक बटन चमकता है और बगल में लिखा आता है कि वह क्या करता है और दबाने पर क्या दिखता है (→ अगला, ← पिछला, Esc बंद)।',
-        'अपने-आप update: Windows में install (Setup) वाला software नया संस्करण पीछे-पीछे उतार लेता है — ऊपर पट्टी में “अभी update करें” दबाते ही बंद होकर नए संस्करण में खुल जाता है। Portable और Mac में “अभी डाउनलोड करें” से नई file software के भीतर से ही Downloads में आ जाती है।',
+        'अपने-आप update: Windows में install (Setup) वाला software नया संस्करण पीछे-पीछे उतार लेता है। “अभी update करें” दबाइए, या कुछ मत कीजिए: अगली बार खोलने पर वह अपने-आप लग जाता है। Portable और Mac में नई file पीछे-पीछे उतरकर तैयार रहती है; “अभी update करें” दबाने पर वह Downloads में आकर खुलती है। update से पहले कुंडलियों का बैकअप अपने-आप बनता है।',
         'उसी विषय में सारे बटनों की पूरी सूची भी है। कोई कुंडली खुली न हो तो कुंडली-screen की गाइड एक नमूना कुंडली पर चलती है — वह सहेजी नहीं जाती और गाइड बंद होते ही हट जाती है।',
         '1.0.4 में: सारे देश, राज्य और शहर; टाइम-ज़ोन से GMT/DST अपने-आप (DST का टिक हटा); भारत का युद्ध-काल +06:30 अपने-आप; प्रिंट/PDF में परिवर्तन की पेटी; बड़ा ऑल चार्ट PNG।',
         'पहले से: 3-11 tab, राहु-केतु मध्य बिंदु और परिवर्तन की पेटियाँ, वक्री ग्रह का हरा रंग। नया संस्करण आने पर ऊपर की पट्टी में उसका नाम दिखता है।'
@@ -40,6 +44,12 @@
       lines: [
         'हर बटन क्या करता है और दबाने पर क्या दिखता है — स्क्रीन पर एक-एक करके।'
       ]
+    },
+    {
+      id: 'marg',
+      title: '📖 पूरी सचित्र मार्गदर्शिका',
+      marg: true,
+      lines: ['हर बटन, चार्ट का हर अंक और हर तालिका, तस्वीरों के साथ।']
     },
     {
       id: 'naya',
@@ -98,18 +108,18 @@
       title: 'चार्ट पढ़ना — शैली, रंग और चिह्न',
       lines: [
         'उत्तर भारतीय या दक्षिण भारतीय शैली — “⚙ सेटिंग्स → डिफ़ॉल्ट चार्ट” में चुनिए; बदलते ही खुली कुंडली का चार्ट बदल जाता है।',
-        'चार्ट के कोनों/खानों में 01 से 12 अंक भाव हैं; हर खाने में ग्रह के कोड (SUN, MOO, MAR, MER, JUP, VEN, SAT, RAH, KET) और उनकी डिग्री लिखी है।',
+        'लाल अंक उत्तर भारतीय चार्ट में राशि का है और दक्षिण भारतीय में भाव का; उसके आगे भाव शुरू होने का अंश है। हर खाने में ग्रह के कोड (SUN, MOO, MAR, MER, JUP, VEN, SAT, RAH, KET) और उनकी डिग्री लिखी है।',
         'ग्रह के कोड के आगे # का मतलब वक्री (उलटा चल रहा) है — राहु/केतु पर # नहीं लगता।',
         'गोचर मोड में नीले रंग का लग्न गोचर का लग्न होता है (जन्म का नहीं)।',
         'तालिकाओं में रंग: पहला (नीला) = उस पंक्ति का मुख्य ग्रह; हरा = 20% या ज़्यादा बल वाला सदस्य (और शनि सदा हरा; ग्रह-तालिका में वक्री मंगल, बुध, गुरु, शुक्र भी सदा हरा); नारंगी = 20% से कम।',
-        'किसी ग्रह पर माउस ले जाइए — छोटा बक्सा खुलता है: नक्षत्र-पद, बैठा भाव/राशि/डिग्री, स्वामी भाव, फल भाव और तारा-स्वामी; साथ में ग्रह जिन-जिन भावों का फल देता है, हर उस भाव तक सीधा तीर बनता है। अपना भाव हो तो ग्रह से ही एक छोटा तीर निकलता है। जिस भाव में बैठा है उसका फल न देता हो, तो उस भाव पर कटी रेखा का घेरा दिखता है।'
+        'किसी ग्रह पर माउस ले जाइए — छोटी टिप खुलती है, जैसे MER - 08 - 8,12: ग्रह का तारा-स्वामी, वह जिस भाव में बैठा है, और वह जिन भावों का फल देता है। साथ में ग्रह जिन-जिन भावों का फल देता है, हर उस भाव तक सीधा तीर बनता है। अपना भाव हो तो ग्रह से ही एक छोटा तीर निकलता है। जिस भाव में बैठा है उसका फल न देता हो, तो उस भाव पर कटी रेखा का घेरा दिखता है।'
       ]
     },
     {
       id: 'bpap',
       title: 'BP और AP — और कौन-सी तालिका कहाँ',
       lines: [
-        'BP = परिवर्तन से पहले, AP = परिवर्तन के बाद — चार्ट के नीचे की पट्टी में BP | AP | गोचर चार्ट से बदलिए।',
+        'BP = परिवर्तन से पहले, AP = परिवर्तन के बाद — तालिकाओं के ऊपर की पट्टी में BP | AP | गोचर चार्ट से बदलिए।',
         'BHAVA COMBINATION: 12 पंक्तियाँ (B01–B12)। ऊपर के tabs: 1-5-9, 1-5-7-9, BRSSS, SPECIAL।',
         'PLANET COMBINATION: 9 पंक्तियाँ, हर ग्रह के कोड से; पंक्ति के नाम के आगे भाव-बिंदु अंक भी (जैसे JUP#-15)। tabs: 1-5-7-9, 1-5-9, SPECIAL, 3-11, PRSSS।',
         'SPECIAL: भाव की तालिका में चार खाने — LORD (स्वामी), PLANETS(A) (उस भाव में बैठे ग्रह), IN STAR OF A (उनका तारा-स्वामी) और फलदाता; ग्रह की तालिका में स्वामी · बैठा → देता · तारा · फलदाता।',
@@ -171,7 +181,7 @@
       title: 'गोचर (चलती हुई स्थिति)',
       lines: [
         'चार्ट कार्ड में “गोचर” बटन दबाइए — दाहिनी ओर की पट्टी में तीसरा tab “गोचर चार्ट” बन जाता है (BP | AP | गोचर चार्ट)।',
-        'तारीख़-समय का खाना “ओवरराइट” ढंग से चलता है: लिखते ही अगला हिस्सा आगे बढ़ता है, खाना कभी ख़ाली नहीं होता, Backspace सिर्फ़ कर्सर पीछे ले जाता है।',
+        'तारीख़-समय का खाना “ओवरराइट” ढंग से चलता है: लिखते ही अगला हिस्सा आगे बढ़ता है, खाना कभी ख़ाली नहीं होता, Backspace पिछला अंक हटाता है।',
         '↑ ↓ या माउस का पहिया, और ← → से आगे-पीछे के हिस्से बदलिए; ग़लत मान लिखकर बाहर क्लिक करें तो आख़िरी सही मान लौट आता है।',
         '“अभी” बटन से आज का गोचर; 📅 बटन से कैलेंडर।',
         'गोचर में भाव-संधियाँ और भाव-स्वामी जन्म के रहते हैं, ग्रह चलते हैं — मुहूर्त देखने में यही काम आता है। तालिकाओं के शीर्षक में TRANSIT लिखा आ जाता है।',
@@ -182,11 +192,11 @@
       id: 'print',
       title: 'प्रिंट, PDF और ऑल चार्ट (PNG)',
       lines: [
-        '🖨️ प्रिंट — काग़ज़ पर छपाई (ज्योतिषी का नाम/पता/स्लोगन “⚙ सेटिंग्स” से जुड़ता है)।',
+        '🖨️ प्रिंट — काग़ज़ पर छपाई (पहले पन्ने पर स्लोगन, आपका लोगो और नाम; अंतिम पन्ने पर पता। ये “⚙ सेटिंग्स” से आते हैं)।',
         '📄 PDF — फ़ाइल कहाँ सहेजनी है पूछकर PDF बन जाती है (A4, आड़ा)।',
         '📄 ऑल चार्ट (PNG) — सारे चार्ट एक तस्वीर में, सहेजने के लिए।',
         'ये तीनों नतीजे की पट्टी में भी हैं (“← वापस” के पास) — फ़ोन पर ऊपर की पट्टी में नहीं, वहीं मिलेंगे।',
-        'तीनों हमेशा जन्म-कुंडली के होते हैं — गोचर मोड चालू हो तब भी (Vas22 जी का तय नियम)।',
+        'तीनों हमेशा जन्म-कुंडली के होते हैं — गोचर मोड चालू हो तब भी।',
         'प्रिंट/PDF में ऊपर की पट्टी, साइड-सूची और बटन नहीं छपते; केवल तालिकाएँ और चार्ट।'
       ]
     },
@@ -198,7 +208,7 @@
         'website पर (bnn-shakti) data browser की अपनी जगह (localStorage) में रहता है; browser का data साफ़ करने पर वह मिट सकता है।',
         'desktop ऐप में data इस computer के BNN-Kundli फ़ोल्डर में रहता है (Windows: %APPDATA%\\BNN-Kundli · Mac: ~/Library/Application Support/BNN-Kundli)।',
         '“⬇️ बैकअप फ़ाइल” से एक JSON फ़ाइल बनती है — उसे पेन-ड्राइव या दूसरे computer पर रखिए; दूसरे computer पर “⬆️ बैकअप खोलें” से वही सूची वापस आ जाती है।',
-        'desktop ऐप हर कुछ दिनों में अपने-आप भी बैकअप रखता है (सेटिंग्स में 0/7/15/30 दिन चुन सकते हैं); फ़ाइलें BNN-Kundli के Backup फ़ोल्डर में मिलेंगी — “⚙ सेटिंग्स → डेटा फ़ोल्डर खोलें” से वहाँ पहुँचिए।',
+        'desktop ऐप हर कुछ दिनों में अपने-आप भी बैकअप रखता है (सेटिंग्स में बंद, हर दिन या हर 7 दिन चुन सकते हैं); फ़ाइलें BNN-Kundli के Backup फ़ोल्डर में मिलेंगी — “⚙ सेटिंग्स → डेटा फ़ोल्डर खोलें” से वहाँ पहुँचिए।',
         'बैकअप खोलने से पहले ऐप एक सुरक्षा-बैकअप भी बना लेता है (before-import-…json)।'
       ]
     },
@@ -255,6 +265,7 @@
     document.body.appendChild(modal)
     close.addEventListener('click', closeHelp)
     modal.addEventListener('mousedown', function (ev) { if (ev.target === modal) closeHelp() })
+    pane.addEventListener('click', margClick)
     // विषय-सूची के बटन
     T.forEach(function (t, i) {
       var b = el('button', 'helpTopic', t.title)
@@ -277,6 +288,67 @@
     })
   }
 
+  // ---- सचित्र मार्गदर्शिका ----
+  var margWait = null
+  function loadMarg(cb) {
+    if (window.BNNMarg) { cb(true); return }
+    if (margWait) { margWait.push(cb); return }
+    margWait = [cb]
+    var done = function (ok) { var w = margWait; margWait = null; w.forEach(function (f) { f(ok) }) }
+    if (!document.getElementById('margCss')) {
+      var l = el('link'); l.id = 'margCss'; l.rel = 'stylesheet'; l.href = 'margdarshika.css?v=' + MARG_V
+      document.head.appendChild(l)
+    }
+    var s = el('script'); s.src = 'margdarshika.js?v=' + MARG_V
+    s.onload = function () { done(!!window.BNNMarg) }
+    s.onerror = function () { s.remove(); done(false) }
+    document.head.appendChild(s)
+  }
+  function margOn() { var c = document.querySelector('#helpList .helpTopic.on'); return !!c && c.id === 'helpT_marg' }
+  function showMarg(n, anchor) {
+    var pane = document.getElementById('helpPane')
+    if (!window.BNNMarg) pane.innerHTML = '<p>⏳ खुल रही है…</p>'
+    loadMarg(function (ok) {
+      if (!margOn()) return                       // इस बीच दूसरा विषय खुल गया
+      if (!ok) { pane.innerHTML = '<p>मार्गदर्शिका नहीं खुल सकी। internet देखकर यह विषय फिर दबाइए।</p>'; return }
+      var B = window.BNNMarg.parts, p = B[n] || B[0]
+      pane.innerHTML = '<div class="margBar"><button type="button" class="btn small' + (n ? '' : ' on') + '" data-m="0">सूची</button>' +
+        B.map(function (x, k) { return k ? '<button type="button" class="btn small' + (k === n ? ' on' : '') + '" data-m="' + k + '" title="' + x.t.replace(/"/g, '&quot;') + '">' + k + '</button>' : '' }).join('') + '</div>' +
+        '<h3 class="margT">' + p.t + '</h3>' + p.h
+      jump(anchor)
+      var q = pane.querySelector('#bgQ')
+      if (q) q.addEventListener('input', function () {
+        var v = q.value.trim().toLowerCase()
+        pane.querySelectorAll('.bg-sabk').forEach(function (b) {
+          var c = 0
+          b.querySelectorAll('li').forEach(function (li) { var h = !v || li.textContent.toLowerCase().indexOf(v) > -1; li.hidden = !h; if (h) c++ })
+          b.hidden = !c
+        })
+      })
+    })
+  }
+  function jump(id) {
+    var pane = document.getElementById('helpPane'), a = id && pane.querySelector('[id="' + id + '"]')
+    pane.scrollTop = a ? a.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 60 : 0
+  }
+  function margClick(ev) {
+    var t = ev.target.closest ? ev.target.closest('[data-m],a[href]') : null
+    if (!t || !margOn()) return
+    ev.preventDefault()
+    if (t.hasAttribute('data-m')) { showMarg(+t.getAttribute('data-m'), t.getAttribute('data-a')); return }
+    var h = t.getAttribute('href')
+    if (/^guide-img\//.test(h)) { zoomImg(h); return }
+    if (h.charAt(0) === '#') { jump(h.slice(1)); return }
+    openExternal(t.href)
+  }
+  function zoomImg(src) {
+    var z = el('button', 'margZoom', '<img src="' + src + '" alt=""><span>✕</span>')
+    z.type = 'button'; z.id = 'margZoom'; z.setAttribute('aria-label', 'तस्वीर बंद करें')
+    z.addEventListener('click', closeZoom)
+    modal.appendChild(z); z.focus()
+  }
+  function closeZoom() { var z = document.getElementById('margZoom'); if (z) z.remove(); return !!z }
+
   function show(i) {
     var t = T[i]
     if (!t) return
@@ -288,6 +360,8 @@
       kids[k].classList.toggle('on', on)
       kids[k].setAttribute('aria-selected', on ? 'true' : 'false')
     }
+    modal.querySelector('.helpModal').classList.toggle('margMode', !!t.marg)
+    if (t.marg) { showMarg(0); return }
     var html = '<h3>' + t.title + '</h3>'
     if (t.guide && window.BNNGuide && window.BNNGuide.refHtml) {
       html += window.BNNGuide.refHtml()          // 1.0.5: बटन गाइड (guide.js) — सूची + शुरू करने के बटन
@@ -325,6 +399,7 @@
   function refresh() {
     if (!modal || modal.hidden) return
     var on = document.querySelector('#helpList .helpTopic.on')
+    if (on && on.id === 'helpT_marg') return          // पढ़ते समय पन्ना वापस शुरू में न जाए
     show(on ? +on.dataset.i : 0)
   }
 
@@ -351,8 +426,16 @@
     document.body.classList.add('helpOpen')
   }
 
+  // पहली बार के पाठ (swagat.js) से: मार्गदर्शिका का कोई भाग सीधे
+  function openGuide(part) {
+    openHelp()
+    document.getElementById('helpT_marg').click()
+    if (part) showMarg(part)
+  }
+
   function closeHelp() {
     if (!modal) return
+    closeZoom()
     modal.hidden = true
     document.body.classList.remove('helpOpen')
     var b = document.getElementById('btnHelp')
@@ -361,7 +444,7 @@
 
   document.addEventListener('keydown', function (ev) {
     if (!modal || modal.hidden) return
-    if (ev.key === 'Escape') { ev.preventDefault(); closeHelp(); return }
+    if (ev.key === 'Escape') { ev.preventDefault(); if (!closeZoom()) closeHelp(); return }
     if (ev.key === 'Tab') {
       var f = focusables()
       if (!f.length) return
@@ -375,6 +458,7 @@
 
   window.BNNHelp = {
     open: openHelp,
+    openGuide: openGuide,
     close: closeHelp,
     topics: T,
     setCourseUrl: setCourseUrl,

@@ -80,6 +80,31 @@
     updShow(L('नया संस्करण ऐप के भीतर से उतर नहीं सका (internet जाँचें)।', 'The new version could not be downloaded inside the app (check the internet).'),
       [{ id: 'updPage', label: L('website से डाउनलोड करें', 'Download from website'), fn: function () { openDlPage(u || UPD_U); } }], function () {});
   }
+  // 1.0.16: update से पहले कुंडलियों का बैकअप; न बन पाए तो भी update न रुके
+  var UPD_BK = '';
+  function updBackup(ver) {
+    UPD_BK = ver || UPD_BK;
+    try {
+      if (UPD_BK && window.desktop && window.desktop.updBackup) return Promise.resolve(window.desktop.updBackup(UPD_BK, backupJson())).catch(function () { return false; });
+    } catch (e) {}
+    return Promise.resolve(false);
+  }
+  window.addEventListener('pagehide', function () { if (UPD_BK) updBackup(); });   // बाद में जोड़ी कुंडलियाँ भी आ जाएँ
+  // Mac / Portable: नई file पीछे-पीछे उतरे, फिर एक बटन; न उतर पाए तो “अभी डाउनलोड करें” वाला रास्ता
+  function fetchThenOffer(u) {
+    var sha = (u.sha512 && (UPD_MODE === 'portable' || UPD_MODE === 'mac')) ? u.sha512[UPD_MODE] : '';
+    var cmp = (window.BNNSemver && window.BNNSemver.compare) ? window.BNNSemver.compare(u.version, u.current) : 0;
+    if (cmp <= 0) return;
+    if (!sha || !window.desktop.updFetch) { showUpdateBar(u); return; }
+    window.desktop.updFetch(u.version, sha).then(function (r) {
+      if (!r || !r.ok) { showUpdateBar(u); return; }
+      updBackup(u.version);
+      updShow(L('नया संस्करण ', 'New version ') + verTxt(u.version) + L(' उतर चुका है।', ' has been downloaded.'),
+        [{ id: 'updNow', label: L('अभी update करें', 'Update now'), fn: function () {
+          updBackup(u.version).then(function () { return window.desktop.updOpen(); }).then(function (ok) { if (!ok) updFail(u); }).catch(function () { updFail(u); });
+        } }], function () {});                    // ✕: अभी के लिए हटे, अगली बार फिर दिखे
+    }).catch(function () { showUpdateBar(u); });
+  }
   function onUpdStatus(st) {
     if (!st || !st.state) return;
     if (st.state === 'downloading') {
@@ -95,13 +120,14 @@
     }
     if (st.state === 'ready' && UPD_MODE === 'auto') {
       UPD_AUTO = 'ready';
-      updShow(L('नया संस्करण ', 'New version ') + verTxt(st.version) + L(' तैयार है। “अभी update करें” दबाइए — software बंद होकर नए संस्करण में अपने-आप खुल जाएगा (आपकी कुंडलियाँ सुरक्षित रहती हैं)।',
-        ' is ready. Press “Update now” — the software closes and reopens in the new version (your kundlis stay safe).'),
+      updBackup(st.version);
+      updShow(L('नया संस्करण ', 'New version ') + verTxt(st.version) + L(' तैयार है। अभी update करें, या अगली बार खोलने पर अपने-आप लग जाएगा (आपकी कुंडलियाँ सुरक्षित रहती हैं)।',
+        ' is ready. Update now, or it will be applied by itself the next time you open the software (your kundlis stay safe).'),
         [{ id: 'updNow', label: L('अभी update करें', 'Update now'), fn: function () {
           updShow(L('update लग रहा है… software अभी फिर खुलेगा।', 'Updating… the software will reopen in a moment.'), [], null);
-          window.desktop.updInstall().then(function (ok) { if (!ok) updFail(UPD_U); }).catch(function () { updFail(UPD_U); });
+          updBackup(st.version).then(function () { return window.desktop.updInstall(); }).then(function (ok) { if (!ok) updFail(UPD_U); }).catch(function () { updFail(UPD_U); });
         } }],
-        function () { toast(L('ठीक है — software बंद करते समय update अपने-आप लग जाएगा।', 'OK — the update will be applied when you close the software.')); });
+        function () { toast(L('ठीक है — अगली बार खोलने पर update अपने-आप लग जाएगा।', 'OK — the update will be applied the next time you open the software.')); });
       return;
     }
     if (st.state === 'saved') {
@@ -174,13 +200,13 @@
           UPD_U = u;
           // Setup वाली file: update GitHub से अपने-आप आता है — पट्टी तभी, जब वह रास्ता विफल हो
           if (UPD_MODE === 'auto' && UPD_AUTO !== 'error') return;
-          showUpdateBar(u);
+          fetchThenOffer(u);
         }).catch(function () {});
       } catch (e) { /* चुपचाप */ }
     }, 5000);
   }
   window.BNN_showUpdateBar = showUpdateBar;   // जाँच के लिए (नुक़सान नहीं)
-  window.BNN_updTest = { setMode: function (m) { UPD_MODE = m; }, status: onUpdStatus };   // 1.0.5: जाँच के लिए
+  window.BNN_updTest = { fetch: fetchThenOffer, setMode: function (m) { UPD_MODE = m; }, status: onUpdStatus };   // 1.0.5: जाँच के लिए
   window.BNN_showStaleBar = showStaleBar;     // जाँच के लिए (नुक़सान नहीं)
   // 1.0.4 / टास्क 02: जाँच के लिए — जो offset/dst अभी तय हुआ और कुंडली का record
   window.BNN_offNow = function () { return OFF_NOW; };
@@ -3760,6 +3786,7 @@
     return out;
   }
 
+  var BRAND_SMALL = 'data:image/jpeg;base64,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';
   function buildPrintSheet() {
     var sheet = $('printSheet');
     if (!sheet) { sheet = document.createElement('div'); sheet.id = 'printSheet'; document.body.appendChild(sheet); }
@@ -3771,15 +3798,21 @@
     var isSouth = (typeof RCHART !== 'undefined' && RCHART === 'south');
     var chartSvg = isSouth ? southSvgString() : northSvgString();   // राउंड 66-ग: पेटी अलग HTML में (नीचे)
     var cap = isSouth ? L('दक्षिण भारतीय चार्ट (गोचर सहित)', 'South Indian Chart (with transit)') : L('उत्तर भारतीय चार्ट (गोचर सहित)', 'North Indian Chart (with transit)');
-    var brand = '<div class="pBrand"><img class="pBrandIcon" src="branding/bnn-shakti.png"><div><div class="pBrandName">' + APP_LABEL + '</div><div class="pBrandSub"><a href="mailto:info@mybapuji.com">info@mybapuji.com</a> · <a href="https://mybapuji.com" target="_blank">mybapuji.com</a></div></div></div>';
+    var slog = a.slogan || '॥ श्री गणेशाय नमः ॥';
+    // पहला पन्ना: बाएँ BNN Shakti और mybapuji.com, बीच में स्लोगन, दाएँ अपना लोगो और नाम
+    var brand = '<div class="pBrand pBrand3"><div class="pbL"><img class="pBrandIcon" src="' + BRAND_SMALL + '"><div><div class="pBrandName">BNN Shakti</div><div class="pBrandSite"><a href="https://mybapuji.com" target="_blank">mybapuji.com</a></div></div></div>'
+      + '<div class="pbC">' + esc(slog) + '</div><div class="pbR"><div><div class="pbName">' + esc(a.name || '') + '</div><div class="pbTitle">' + esc(a.title || '') + '</div></div>' + (SETTINGS.logo ? '<img class="pbLogo" src="' + SETTINGS.logo + '">' : '') + '</div></div>';
+    // बीच के पन्ने: ऊपर केवल जातक का नाम, नीचे website का नाम हल्के रंग में; गाढ़ा नाम और लोगो अंतिम पन्ने पर
+    var strip = '<div class="pStrip">' + esc(rec.name || '—') + ' · ' + esc(rec.date) + '</div>';
+    var pageNo = 0;
     var astr = [a.name, a.title].filter(Boolean).join(' — ');
     var astr2 = [a.addr1, a.addr2, a.city, (a.pin ? L('पिन ', 'PIN ') + a.pin : ''), (a.phone ? '📞 ' + a.phone : ''), a.email, a.website].filter(Boolean).join(' · ');
-    var foot = '<div class="pFoot"><div class="pFootAstro">' + esc(astr || '') + (astr2 ? '<span class="pFootSep"> · </span>' + esc(astr2) : '') + '</div>'
-      + APP_LABEL + L(' · <a href="mailto:info@mybapuji.com">info@mybapuji.com</a> · <a href="https://mybapuji.com" target="_blank">mybapuji.com</a> · प्रिंट: ', ' · <a href="mailto:info@mybapuji.com">info@mybapuji.com</a> · <a href="https://mybapuji.com" target="_blank">mybapuji.com</a> · Printed: ') + todayStamp() + '</div>';
-    var page = function (inner, last) { return '<div class="pPage">' + inner + (last ? foot : '') + '</div>'; };
+    var foot = '<div class="pFoot">' + (astr || astr2 ? '<div class="pFootAstro">' + esc(astr || '') + (astr && astr2 ? '<span class="pFootSep"> · </span>' : '') + esc(astr2) + '</div>' : '')
+      + '<div class="pLast"><img src="' + BRAND_SMALL + '"><div><a class="plSite" href="https://mybapuji.com" target="_blank">mybapuji.com</a><div class="plSub">' + APP_LABEL + ' · <a href="mailto:info@mybapuji.com">info@mybapuji.com</a></div></div></div></div>';
+    var page = function (inner, last) { pageNo++; return '<div class="pPage">' + (pageNo > 1 ? strip : '') + inner + '<div class="pEnd">' + (last ? foot : '') + '<div class="pNo"><span>' + (last ? L('प्रिंट: ', 'Printed: ') + todayStamp() : '') + '</span><span>' + (last ? '' : 'mybapuji.com') + '</span><span>' + L('पन्ना ', 'Page ') + pageNo + '/6</span></div></div></div>'; };
     var two = function (l, r) { return '<div class="pTwoCol"><div class="pSide">' + l + '</div><div class="pSide">' + r + '</div></div>'; };
     var m1 = RMODE;                       // 30+ → AP, 30− → BP (openResult में तय)
-    var p1 = page(brand + '<div class="pMetaBox">' + meta + '</div>' + '<div class="ppChartBox pChartSingle">' + chartSvg + parivHtml() + bdkHtml(m1) + midBandHtml(m1) + '<div class="pCap">' + cap + '</div></div>');
+    var p1 = page(brand + '<div class="pMetaBox">' + meta + '</div>' + '<div class="ppChartBox pChartSingle' + (isSouth ? ' pSouth' : '') + '">' + chartSvg + parivHtml() + bdkHtml(m1) + midBandHtml(m1) + '<div class="pCap">' + cap + '</div></div>');
     var topLab = function (txt) { return '<div class="pComboTop">' + txt + '</div>'; };
     var p2 = page(two(topLab(L('भाव Combination 159', 'BHAVA Combination 159')) + printBhavaBlock(m1, '159'),
                       topLab(L('ग्रह Combination 1579', 'PLANET Combination 1579')) + printPlanetBlock(m1, '1579') + printPlanetBlock311(m1)));
@@ -3821,6 +3854,7 @@
       setTimeout(function () { try { window.print(); } catch (e) { cleanup(); } }, 80);
     }
   }
+  function loadImg(src) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { no(new Error('logo')); }; i.src = src; }); }
   function svgToImg(svgStr) {
     return new Promise(function (resolve, reject) {
       var img = new Image();
@@ -3895,7 +3929,11 @@
       ctx.fillText(rec.date + ' ' + rec.time + ' · ' + (recPlace(rec) || '') + (recState(rec) ? ', ' + recState(rec) : '') + ' · GMT ' + offsetLineText(rec), M, 110);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#8f1d14'; ctx.font = 'bold 20px sans-serif';
-      ctx.fillText('mybapuji.com · BNN चार्ट', W - M, 48);
+      ctx.font = 'bold 28px sans-serif'; ctx.fillText('mybapuji.com', W - M, 62);
+      ctx.fillStyle = '#5c4a24'; ctx.font = 'bold 18px sans-serif'; ctx.fillText('BNN Shakti', W - M, 90);
+      ctx.drawImage(await loadImg(BRAND_SMALL), W - M - 292, 26, 78, 78);
+      var A0 = SETTINGS.astro;
+      { ctx.textAlign = 'center'; ctx.fillStyle = '#7a4a12'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(A0.slogan || '॥ श्री गणेशाय नमः ॥', W / 2, 62, 620); }
       ctx.textAlign = 'left';
 
       var topY = 150;
@@ -4057,7 +4095,7 @@
       })();
       // 1.0.4 / टास्क 04: PNG में 3-11 तालिका नहीं (स्क्रीन व print/PDF में बनी रहती है)
 
-      var boxY = yy + 12, boxH = 34 + Math.max(1, runLines.length) * 26;
+      var boxY = yy + 12, boxH = 46 + Math.max(1, runLines.length) * 26;
       ctx.fillStyle = '#fff8e6'; ctx.strokeStyle = '#d9a95f'; ctx.lineWidth = 1.5;
       roundRectC(ctx, x0, boxY, cw, boxH, 8); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#7a2e00'; ctx.font = 'bold 19px sans-serif';
@@ -4070,7 +4108,12 @@
       ctx.fillText('mybapuji.com - निशुल्क ज्योतिष सामग्री: कुंडली · कुंडली मिलान · पंचांग · BNN चार्ट', W / 2, yEnd + 8);
       ctx.fillStyle = '#6b5b3a'; ctx.font = '13px sans-serif';
       ctx.fillText(APP_LABEL + ' · info@mybapuji.com', W / 2, yEnd + 30);
-      var outH = Math.round(yEnd + 44);
+      ctx.textAlign = 'left';
+      var ax = M;
+      if (SETTINGS.logo) { var li = await loadImg(SETTINGS.logo), lk = Math.min(150 / li.width, 60 / li.height); ctx.drawImage(li, ax, yEnd - 24, li.width * lk, li.height * lk); ax += li.width * lk + 14; }
+      ctx.fillStyle = '#7a4a12'; ctx.font = 'bold 19px sans-serif'; ctx.fillText([A0.name, A0.title].filter(Boolean).join(' — '), ax, yEnd + 2, 560);
+      ctx.fillStyle = '#5c4a24'; ctx.font = '15px sans-serif'; ctx.fillText([A0.city, A0.phone].filter(Boolean).join(' · '), ax, yEnd + 26, 560);
+      var outH = Math.round(yEnd + 52);
       var out = document.createElement('canvas');
       out.width = W; out.height = outH;
       out.getContext('2d').drawImage(canvas, 0, 0);
@@ -4138,7 +4181,7 @@
       monthFirst: function () { return L('महीना 01 से 12 के बीच होता है (जैसे 09)', 'Month is between 01 and 12 (e.g. 09)'); },
       monthDays: function (m) {
         var n = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
-        return L((MONTH_HI[m - 1] || '') + ' में ' + n + ' दिन होते हैं', (MONTH_EN[m - 1] || '') + ' has ' + n + ' days');
+        return L((MONTH_HI[m - 1] || '') + ' में ' + (m === 2 ? '28 या 29' : n) + ' दिन होते हैं', (MONTH_EN[m - 1] || '') + ' has ' + (m === 2 ? '28 or 29' : n) + ' days');
       },
       yearRange: function () { return L('वर्ष ' + Y_MIN + ' से ' + Y_MAX + ' के बीच होना चाहिए', 'Year must be between ' + Y_MIN + ' and ' + Y_MAX); },
       leap: function () { return L('यह लीप-वर्ष नहीं है — 29 फ़रवरी नहीं होती', 'Not a leap year — 29 February does not exist'); },
@@ -4582,6 +4625,10 @@
       opts = opts || {};
       sync();
       settle();
+      // घंटा और मिनट पूरे हों तो सेकंड वैकल्पिक है: ख़ाली सेकंड = 00, अधूरा मान नहीं
+      if (mode === 'time' && String(segs[0] || '').length === 2 && String(segs[1] || '').length === 2 && !segs[2]) {
+        segs[2] = '00'; el.value = displayValue(); lastOut = el.value; paintSkel();
+      }
       if (!hasPartial()) {
         var cm = crossProblem();
         if (!cm) { lastGood = render(); el.classList.remove('err'); clearMsg(); return true; }
@@ -4818,7 +4865,7 @@
     if (l3) lines.push(l3);
     $('stPreview').innerHTML = lines.length
       ? lines.map(function (x, i) { return '<div class="pl' + (i + 1) + '">' + esc(x) + '</div>'; }).join('')
-      : '<div class="pl3">' + L('विवरण भरने पर यहाँ झलक दिखेगी — यही हर प्रिंट/PDF के ऊपर छपेगा', 'Preview appears here once details are filled — this prints atop every Print/PDF') + '</div>';
+      : '<div class="pl3">' + L('विवरण भरने पर यहाँ झलक दिखेगी — यही प्रिंट/PDF में छपेगा', 'Preview appears here once details are filled — this prints on the Print/PDF') + '</div>';
   }
   function openSettings() {
     var a = SETTINGS.astro, d = SETTINGS.defaultPlace;

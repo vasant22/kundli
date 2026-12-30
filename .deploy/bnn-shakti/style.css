@@ -720,3 +720,75 @@ body.printing #termsModal{display:none!important}
 .famBtns{display:flex;gap:10px;margin-top:14px}
 #tabFam{position:static}
 #openList td{vertical-align:middle}
+
+/* प्रिंट/PDF: website का नाम, लोगो और स्लोगन */
+#printSheet .pPage{display:flex;flex-direction:column;min-height:180mm}
+#printSheet .pEnd{margin-top:auto}
+#printSheet .pNo{display:grid;grid-template-columns:1fr auto 1fr;font-size:12px;color:#6b5b3a;opacity:.45;padding-top:4px}#printSheet .pNo span:last-child{text-align:right}
+#printSheet .pBrandSite a{color:#8f1d14!important;text-decoration:none!important;font-weight:700}
+#printSheet .pbL,#printSheet .pbR{display:flex;align-items:center;gap:10px}
+#printSheet .pBrand3{display:grid;grid-template-columns:1fr 1.2fr 1fr}
+#printSheet .pbR{justify-content:flex-end;text-align:right}
+#printSheet .pbC{text-align:center;font-size:19px;font-weight:800;color:#8f1d14;line-height:1.3}
+#printSheet .pBrandSite{font-size:14px}
+#printSheet .pbName{font-size:15px;font-weight:800;color:#7a4a12}#printSheet .pbTitle{font-size:12px;color:#444}
+#printSheet .pbLogo{max-width:110px;height:46px;object-fit:contain}
+#printSheet .pStrip{font-size:12px;color:#5c4a24;border-bottom:1px solid #e8dfcf;padding-bottom:4px;margin-bottom:7px}
+#printSheet .pPage:first-child .pChartSingle svg{max-height:128mm}
+#printSheet .pChartSingle .pCap{margin-top:0}
+/* प्रिंट की ग्रह-तालिका: SAT10 और MAR4 के आगे का अंक पूरा दिखे */
+#printSheet .pPage:nth-child(2) .pTwoCol{grid-template-columns:43% 1fr}
+#printSheet .pPage:nth-child(2) table.pcols td{padding:1px 2px;letter-spacing:-.2px}
+#printSheet .pPage:nth-child(2) .pSide:last-child .pBlock:first-of-type table.pcols tr>td:last-child{width:38px}
+#printSheet .pPage:first-child .pChartSingle svg{max-height:126mm;margin-top:5mm}
+#printSheet .pPage:nth-child(2) .pTwoCol{grid-template-columns:45.5% 1fr}
+#printSheet .pPage:nth-child(2) .pSide:first-child table.pcols td:nth-child(2){width:76px}
+#printSheet .pPage:nth-child(2) .pSide:last-child .pBlock:nth-of-type(2) table.pcols td:last-child{width:32px}
+#printSheet .pPage:nth-child(2) .pSide:last-child .pBlock:nth-of-type(2) table.pcols td:nth-child(2){width:74px}
+#printSheet .pPage:nth-child(2) table.pcols td.rlab{width:58px}
+.topLogo{width:34px;height:34px;box-shadow:0 0 0 1.5px #d9a441;border-radius:7px;flex:none}
+.sbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-top:4px;padding-bottom:4px}
+.sbSite{display:flex;align-items:center;gap:9px;text-decoration:none;line-height:1.15}
+.sbSite img{width:32px;height:32px;border-radius:7px}
+.sbSite b{display:block;font-size:17px;color:#8f1d14}.sbSite i{display:block;font-style:normal;font-size:11.5px;font-weight:600;color:#5c4a24}
+.siteMark{display:flex;align-items:center;gap:6px;font-size:13px;color:#8f1d14;padding:6px 0 0}
+.siteMark img{width:20px;height:20px;border-radius:4px}.smChart{justify-content:center;font-size:15px}.smChart img{width:26px;height:26px}
+@media(max-width:700px){.sbar{grid-template-columns:1fr;justify-items:center;gap:4px;text-align:center}.sbar>span:last-child{display:none}}
+#printSheet .pLast{display:flex;align-items:center;justify-content:center;gap:11px;margin-top:8px;text-align:left;line-height:1.2}
+#printSheet .pLast img{width:48px;height:48px;border-radius:9px}
+#printSheet .pLast a.plSite{font-size:21px;font-weight:800;color:#8f1d14!important}#printSheet .plSub{font-size:12px;color:#5c4a24}
+#printSheet .pTwoCol{grid-template-columns:46% minmax(0,1fr)}
+/* सहायता की सचित्र मार्गदर्शिका */
+.margMode{width:1240px}.margMode .helpBody{grid-template-columns:230px minmax(0,1fr)}.margMode .helpPane,.margMode .helpList{max-height:80vh}
+.margMode .helpPane{padding-top:0}
+.margBar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:6px;background:#faf6ee;padding:10px 0;border-bottom:1px solid #e8dfcf}
+.margBar .btn.on{background:#d97706;border-color:#d97706;color:#fff}
+.helpPane h3.margT{font-size:22px;margin:16px 0 4px}
+.margZoom{position:fixed;inset:0;z-index:9999;border:0;background:rgba(20,16,10,.88);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.margZoom img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:8px}
+.margZoom span{position:absolute;top:14px;right:18px;color:#fff;font-size:24px}
+.helpPane .bg ol:not(.bg-n){padding-left:26px}.helpPane .bg .bg-khand,.helpPane .bg .bg-bhag,.helpPane .bg .bg-sab,.helpPane .bg .bg-n{padding-left:0}
+@media(max-width:820px){.margMode .helpBody{grid-template-columns:1fr}.margMode .helpList{max-height:22vh}.margMode .helpPane{max-height:62vh}.margBar .btn{min-width:38px}}
+/* छपते समय पन्ने पर केवल प्रिंट-शीट रहे (website का menu आदि नहीं) */
+body.printing>*:not(#printSheet){display:none!important}
+#printSheet .pPage:first-child .pSouth svg{max-height:120mm;margin-top:14mm}
+/* पहली बार का छोटा पाठ */
+.swWrap{position:fixed;inset:0;z-index:4000;background:rgba(20,16,10,.62);display:flex;align-items:center;justify-content:center;padding:16px}
+.swWrap[hidden]{display:none}
+.swBox{width:680px;max-width:100%;max-height:92vh;display:flex;flex-direction:column;background:#faf6ee;border-radius:12px;overflow:hidden;box-shadow:0 24px 60px rgba(30,20,5,.45)}
+.swHead{display:flex;justify-content:space-between;align-items:center;background:#161a22;color:#f0ead9;padding:10px 14px;border-bottom:2px solid #d97706;font-size:15.5px}
+.swBody{padding:16px 22px 8px;overflow:auto;font-size:15.5px;line-height:1.75;color:#2b2114}
+.swBody h3{margin:12px 0 4px;font-size:20px;color:#7a3b06}.swBody p{margin:0 0 8px}
+.swPic{height:min(44vh,330px);background:#fff;border:1px solid #e6dac5;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.swPic img{max-width:100%;max-height:100%;object-fit:contain}
+.swLink{border:0;background:none;padding:0;font:inherit;color:#b45309;text-decoration:underline;cursor:pointer}
+.swBig{display:block;width:100%;text-align:left;margin:10px 0;padding:14px 16px;background:#fff;border:1px solid #d9a95f;border-radius:10px;cursor:pointer;font:inherit;color:inherit}
+.swBig:hover,.swBig:focus-visible{background:#fff7e6;border-color:#d97706}.swBig b{display:block;font-size:17px;color:#7a3b06}.swBig span{font-size:14.5px;color:#5c4a24}
+.swFoot{font-size:14px;color:#5c4a24;margin-top:12px!important}
+.swNav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px 16px}.swNav .btn{min-height:40px;min-width:96px;font-size:15px}
+.swDots{display:flex;gap:7px}.swDots i{width:9px;height:9px;border-radius:50%;background:#dccfb6}.swDots i.on{background:#d97706}
+.swCard{position:fixed;right:18px;bottom:60px;z-index:3000;width:310px;max-width:calc(100vw - 24px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:#fffdf6;border:1px solid #d9a95f;border-radius:12px;padding:14px 16px;box-shadow:0 12px 34px rgba(30,20,5,.28);font-size:14.5px;line-height:1.55;color:#2b2114}
+.swCard .helpX{position:absolute;top:10px;right:10px}.swCard b{padding-right:38px;color:#7a3b06}
+.topbar .btn.swDot{position:relative}.swDot::after{content:"";position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:#f59e0b;border:2px solid #161a22}
+#btnSeekho{margin-left:10px;font-weight:700;border-color:#d97706;color:#7a3b06}
+@media(max-width:700px){.swBody{padding:12px 14px 4px}.swNav{padding:10px 14px 14px}.swPic{height:34vh}#btnSeekho{margin:8px 0 0;min-height:40px}.swCard{right:12px;bottom:12px}}
